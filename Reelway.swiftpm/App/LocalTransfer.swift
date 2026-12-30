@@ -90,7 +90,7 @@ enum LocalTransfer {
         var remaining = movie.bytes
         while remaining > 0 {
             try Task.checkCancellation()
-            guard let data = try input.read(upToCount: min(Int(remaining), Link.chunk)), !data.isEmpty else {
+            guard let data = try Disk.readChunk(from: input, limit: min(Int(remaining), Link.chunk)), !data.isEmpty else {
                 throw Problem("读取影片中断。")
             }
             try await link.send(data)

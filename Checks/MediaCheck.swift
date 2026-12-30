@@ -1,12 +1,34 @@
 import Foundation
+import Darwin
 
 // Run with check-apple.sh on a Mac. Uses an isolated temporary directory.
 @main
 struct MediaCheck {
+    // Sparse padding exercises long synchronous reads without checking a large media fixture into Git.
+    static func checkReadMemory(in root: URL) throws {
+        let file = root.appendingPathComponent("sparse.mp4")
+        try Data("0000ftyp".utf8).write(to: file)
+        let handle = try FileHandle(forWritingTo: file)
+        let mib = 1024 * 1024
+        try handle.truncate(atOffset: UInt64(192 * mib))
+        try handle.close()
+        func peakBytes() throws -> Int {
+            var usage = rusage()
+            guard getrusage(RUSAGE_SELF, &usage) == 0 else { throw Problem("无法读取内存使用量。") }
+            return Int(usage.ru_maxrss)
+        }
+        let initial = try peakBytes()
+        _ = try Disk.digest(file) { _ in }
+        let growth = try peakBytes() - initial
+        guard growth < 96 * mib else { throw Problem("分块校验期间内存异常增长。") }
+        print("192 MiB 测试文件校验期间峰值内存增加 \(growth / mib) MiB。")
+    }
+
     static func main() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
+        try checkReadMemory(in: root)
         let source = URL(fileURLWithPath: CommandLine.arguments[1])
         let copy = root.appendingPathComponent("copy.mp4")
         let still = root.appendingPathComponent("frame.jpg")

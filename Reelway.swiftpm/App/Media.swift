@@ -120,7 +120,13 @@ enum Disk {
         ])
     }
 
-    // A bounded buffer keeps large feature films out of memory. Hash the same bytes we copy.
+    // Foundation may keep autoreleased read buffers until the task yields. Drain each
+    // read separately so a multi-GB movie never accumulates in the worker's pool.
+    static func readChunk(from input: FileHandle, limit: Int) throws -> Data? {
+        try autoreleasepool { try input.read(upToCount: limit) }
+    }
+
+    // Hash the same bytes we copy.
     static func digest(_ url: URL, copyTo target: URL? = nil, progress: (Double) -> Void) throws -> String {
         let expected = size(url)
         guard expected > 0 else { throw Problem("无法读取文件或文件为空。请先在「文件」中下载原件。") }
@@ -134,7 +140,7 @@ enum Disk {
         }
         defer { try? output?.close() }
         var hash = SHA256(), n: Int64 = 0, tick: Double = -1
-        while let block = try source.read(upToCount: 2 * 1024 * 1024), !block.isEmpty {
+        while let block = try readChunk(from: source, limit: 2 * 1024 * 1024), !block.isEmpty {
             try Task.checkCancellation()
             if n == 0 {
                 guard block.count >= 8, let atom = String(data: block.subdata(in: 4..<8), encoding: .ascii),
