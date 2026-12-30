@@ -105,6 +105,20 @@ struct LibraryCheck {
         try await browser.page.evaluateJavaScript("document.body.insertAdjacentHTML('beforeend','<a href=/extra.mov>更多</a>')")
         await browser.scan()
         guard browser.links.last?.format == "MOV" else { throw Problem("动态更新后未识别 MOV。") }
+        browser.message = "上一页"
+        try await browser.page.evaluateJavaScript("""
+            history.pushState(null, '', '/play/2');
+            document.title = '第二部';
+            document.body.innerHTML = '<a href="/two.m4v">保存</a>';
+            """)
+        for _ in 0..<60 {
+            if browser.links.first?.format == "M4V" { break }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        guard browser.address == "https://example.org/play/2", browser.message.isEmpty,
+              browser.title == "第二部", browser.links.map(\.format) == ["M4V"] else {
+            throw Problem("站内切换影片后没有正确更新地址或识别结果。")
+        }
         let base = URL(string: "https://example.org/hls/master.m3u8")!
         let variants = try HLSPlaylist.children("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=500000\nlow.m3u8", base: base)
         guard variants.map(\.absoluteString) == ["https://example.org/hls/low.m3u8"] else {

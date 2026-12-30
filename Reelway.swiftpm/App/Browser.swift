@@ -39,7 +39,7 @@ final class MovieBrowser: NSObject, ObservableObject, WKNavigationDelegate {
     @Published var canForward = false
     @Published var showLinks = false
     @Published var title = ""
-    private var observed: NSKeyValueObservation?
+    private var observations: [NSKeyValueObservation] = []
     private var generation = 0
     private var scanTask: Task<Void, Never>?
 
@@ -54,8 +54,29 @@ final class MovieBrowser: NSObject, ObservableObject, WKNavigationDelegate {
         super.init()
         page.navigationDelegate = self
         page.allowsBackForwardNavigationGestures = true
-        observed = page.observe(\.estimatedProgress) { [weak self] page, _ in
-            Task { @MainActor in self?.progress = page.estimatedProgress }
+        observations = [
+            page.observe(\.estimatedProgress) { [weak self] page, _ in
+                Task { @MainActor in self?.progress = page.estimatedProgress }
+            },
+            page.observe(\.url) { [weak self] _, _ in
+                Task { @MainActor in self?.locationChanged() }
+            },
+            page.observe(\.canGoBack) { [weak self] page, _ in
+                Task { @MainActor in self?.canBack = page.canGoBack }
+            },
+            page.observe(\.canGoForward) { [weak self] page, _ in
+                Task { @MainActor in self?.canForward = page.canGoForward }
+            }
+        ]
+    }
+
+    // pushState/replaceState can switch films without starting a WKNavigation.
+    private func locationChanged() {
+        guard let url = page.url else { return }
+        address = url.absoluteString
+        if !page.isLoading && !showLinks {
+            resetResults()
+            scheduleScan()
         }
     }
 
@@ -123,6 +144,10 @@ final class MovieBrowser: NSObject, ObservableObject, WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        resetResults()
+    }
+
+    private func resetResults() {
         generation += 1
         scanTask?.cancel()
         message = ""
@@ -130,15 +155,14 @@ final class MovieBrowser: NSObject, ObservableObject, WKNavigationDelegate {
         showLinks = false
     }
 
-    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-        address = webView.url?.absoluteString ?? address
-        canBack = webView.canGoBack
-        canForward = webView.canGoForward
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        scheduleScan()
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        title = String((webView.title ?? "").prefix(128))
+    private func scheduleScan() {
+        scanTask?.cancel()
         scanTask = Task { [weak self] in
+            guard !Task.isCancelled else { return }
             await self?.scan()
             try? await Task.sleep(for: .seconds(2))
             if !Task.isCancelled, self?.showLinks == false { await self?.scan() }
@@ -200,7 +224,8 @@ final class MovieBrowser: NSObject, ObservableObject, WKNavigationDelegate {
                     continuation.resume(with: result)
                 }
             }
-            guard token == generation, !Task.isCancelled else { return }
+            guard token == generation, !Task.isCancelled, !showLinks else { return }
+            title = String((page.title ?? "").prefix(128))
             links = (value as? [[String: Any]] ?? []).compactMap { row in
                 MediaLink(row["url"] as? String ?? "", type: row["type"] as? String ?? "",
                           video: row["video"] as? Bool == true)
