@@ -411,4 +411,3 @@ $('#files').onchange=e=>{
 }
 render()
 if(native)send('ready')
-

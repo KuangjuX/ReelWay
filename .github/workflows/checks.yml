@@ -1,0 +1,29 @@
+name: Reelway checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  interface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix Checks --ignore-scripts
+      - run: npm test --prefix Checks
+      - run: python3 Checks/export_preview.py Reelway-Preview.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Reelway-Preview
+          path: Reelway-Preview.html
+  apple:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash Checks/check-apple.sh

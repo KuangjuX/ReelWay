@@ -245,4 +245,3 @@ struct Screening: View {
         Shelf.shared.playing = nil
     }
 }
-

@@ -195,4 +195,3 @@ enum Resources {
         #endif
     }
 }
-

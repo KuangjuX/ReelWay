@@ -283,4 +283,3 @@ final class Shelf: ObservableObject {
         } catch { toast(error.localizedDescription) }
     }
 }
-

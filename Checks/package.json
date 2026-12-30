@@ -1,0 +1,6 @@
+{
+  "name": "reelway-checks",
+  "private": true,
+  "scripts": { "test": "node --test interface.cjs" },
+  "devDependencies": { "jsdom": "26.1.0" }
+}

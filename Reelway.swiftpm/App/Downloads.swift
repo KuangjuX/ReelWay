@@ -140,4 +140,3 @@ final class Downloads: NSObject, URLSessionDownloadDelegate, @unchecked Sendable
         }
     }
 }
-
