@@ -21,6 +21,11 @@ jobs:
         with:
           name: Reelway-Preview
           path: Reelway-Preview.html
+      - run: mkdir iPad && cp -R Reelway.swiftpm iPad/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Reelway-iPad
+          path: iPad/
   apple:
     runs-on: macos-latest
     timeout-minutes: 15

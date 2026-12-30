@@ -9,17 +9,18 @@ let package = Package(
         .iOSApplication(
             name: "映途",
             targets: ["AppModule"],
-            displayVersion: "1.0", bundleVersion: "1",
+            displayVersion: "1.1", bundleVersion: "2",
             appIcon: .placeholder(icon: .camera),
             accentColor: .presetColor(.orange),
             supportedDeviceFamilies: [.pad, .phone],
             supportedInterfaceOrientations: [
                 .landscapeLeft, .landscapeRight, .portrait,
                 .portraitUpsideDown(.when(deviceFamilies: [.pad]))
-            ]
+            ],
+            additionalInfoPlistContentFilePath: "LocalNetwork.plist"
         )
     ],
     targets: [
-        .executableTarget(name: "AppModule", path: ".", resources: [.process("Resources")])
+        .executableTarget(name: "AppModule", path: ".", exclude: ["LocalNetwork.plist"], resources: [.process("Resources")])
     ]
 )

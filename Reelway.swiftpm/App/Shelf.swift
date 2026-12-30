@@ -297,19 +297,15 @@ final class Shelf: ObservableObject {
             case "ready":
                 start()
                 publish()
-                #if !SWIFT_PACKAGE
-                send("nearby", home.state)
-                #endif
+                if HomeLibrary.available { send("nearby", home.state) }
                 for f in films { poster(f) }
-            #if !SWIFT_PACKAGE
             #if os(macOS)
-            case "share": try home.share(films)
+            case "share" where HomeLibrary.available: try home.share(films)
             #endif
-            case "browse": home.browse()
+            case "browse" where HomeLibrary.available: home.browse()
             case "pair": try home.pair(id: id, input: text("code"))
             case "pull": try pull(payload["ids"] as? [String] ?? [])
-            case "disconnect": stopSharing()
-            #endif
+            case "disconnect" where HomeLibrary.available: stopSharing()
             case "import": importing = true
             case "download":
                 guard let link = secureURL(text("url")) else { throw Problem("请输入有效的 HTTPS 直链。") }

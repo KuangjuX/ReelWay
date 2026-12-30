@@ -22,7 +22,9 @@ final class Lifecycle: NSObject, UIApplicationDelegate {
 }
 #endif
 
+#if !REELWAY_CHECKS
 @main
+#endif
 @MainActor
 struct ReelwayApp: App {
     #if os(iOS)

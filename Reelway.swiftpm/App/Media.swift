@@ -70,8 +70,12 @@ struct Transfer: Codable {
 
 enum Disk {
     static let fm = FileManager.default
+    #if REELWAY_CHECKS
+    static let root = fm.temporaryDirectory.appendingPathComponent("Reelway-test-" + UUID().uuidString)
+    #else
     static let root = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Reelway-v1", isDirectory: true)
+    #endif
     static let library = root.appendingPathComponent("Library", isDirectory: true)
     static let pending = root.appendingPathComponent("Pending", isDirectory: true)
     static let notes = root.appendingPathComponent("Reminders.json")

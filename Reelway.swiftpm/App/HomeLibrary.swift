@@ -24,6 +24,13 @@ struct NearbyState: Encodable {
 // Discovery is opt-in. Endpoint handles and the receiver's key never leave native code.
 @MainActor
 final class HomeLibrary {
+    // Some Playground hosts may omit additional Info.plist keys. Keep the offline UI usable there.
+    static var available: Bool {
+        let types = Bundle.main.object(forInfoDictionaryKey: "NSBonjourServices") as? [String]
+        return types?.contains(LocalTransfer.service) == true &&
+            Bundle.main.object(forInfoDictionaryKey: "NSLocalNetworkUsageDescription") != nil
+    }
+
     private let update: (NearbyState) -> Void
     private(set) var state = NearbyState()
     private var browser: NWBrowser?
@@ -62,6 +69,9 @@ final class HomeLibrary {
         let code = LocalTransfer.newCode()
         let parameters = try LocalTransfer.parameters(code: code)
         parameters.acceptLocalOnly = true
+        #if REELWAY_CHECKS
+        parameters.requiredInterfaceType = .loopback
+        #endif
         let host = try NWListener(using: parameters)
         let name = "映途 Mac · " + String(Int.random(in: 1000...9999))
         host.service = NWListener.Service(name: name, type: LocalTransfer.service, domain: "local.")
@@ -110,7 +120,11 @@ final class HomeLibrary {
 
     func browse() {
         guard state.phase == "idle" else { return }
-        let search = NWBrowser(for: .bonjour(type: LocalTransfer.service, domain: "local."), using: .tcp)
+        let parameters = NWParameters.tcp
+        #if REELWAY_CHECKS
+        parameters.requiredInterfaceType = .loopback
+        #endif
+        let search = NWBrowser(for: .bonjour(type: LocalTransfer.service, domain: "local."), using: parameters)
         search.stateUpdateHandler = { [weak self, weak search] value in
             Task { @MainActor in
                 guard let self, let search, self.browser === search else { return }

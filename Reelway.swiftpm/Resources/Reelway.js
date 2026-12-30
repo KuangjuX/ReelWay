@@ -75,7 +75,10 @@ function navigate(t){
 function receive(kind,value){
  if(kind==='nearby'&&native){
   nearby=value;tabs.nearby='家庭片库'
-  if(nearby.phase!=='connected')selected.clear()
+  if(nearby.phase!=='connected'){
+   selected.clear()
+   if(tab==='nearby'){query='';$('#query').value='';$('#filter').classList.remove('shown')}
+  }
   render()
  }
  if(kind==='state'){state=value;render()}
@@ -89,6 +92,7 @@ function receive(kind,value){
 }
 window.receive=receive
 const choiceData={
+ family:['nearby','','家庭片库','查找 Mac 或管理共享'],
  browser:['browser','green','浏览器搜片','搜索片名或查找片源'],
  import:['folder','orange','从文件导入',native?'本机、云盘或移动硬盘':'选择 MP4 或 MOV 文件'],
  download:['chain','purple','链接下载',native?'粘贴视频直链':'在浏览器中打开直链'],
@@ -101,6 +105,12 @@ function choice(key){
 function nav(){
  const counts={library:state.items.length,trip:state.items.filter(f=>f.trip).length,jobs:running(),notes:state.notes.length}
  $('#nav').innerHTML=Object.keys(tabs).map(k=>`<button data-act="nav" data-id="${k}" ${tab===k?'aria-current="page"':''}>${icon(k,21)}${tabs[k]}${counts[k]?'<em>'+counts[k]+'</em>':''}</button>`).join('')
+ const sharing=nearby?.phase==='sharing'
+ const familyTab=$('#nav [data-id=nearby]')
+ if(familyTab&&sharing){
+  familyTab.classList.add('sharing')
+  familyTab.setAttribute('aria-label','家庭片库，正在共享')
+ }
  const used=state.items.reduce((s,f)=>s+f.bytes,0)
  $('#space').innerHTML=native?`<strong>${icon('disk',18)}影片占用 ${size(used)}</strong><p>${state.free>=0?'设备可用 '+size(state.free):'已导入 '+state.items.length+' 部'}</p>`:`<strong>${icon('browser',18)}浏览器体验版</strong><p>本次导入和进度仅在当前页面保留。</p>`
 }
@@ -226,6 +236,7 @@ function pairDialog(id){
  autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" autofocus required>`,'读取片库',data=>{
   const code=data.code.toUpperCase().replace(/[\s-]/g,'')
   if(!/^[2-9A-HJ-NP-Z]{16}$/.test(code))return '请核对配对码，使用 16 位字母和数字。'
+  $('#f_code').value=''
   send('pair',{id,code})
  })
 }
@@ -337,6 +348,7 @@ document.addEventListener('click',e=>{
  const a=button.dataset.act,id=button.dataset.id,f=findFilm(id)
  if(dialog.open)dialog.close()
  switch(a){
+  case 'family':navigate('nearby');break
   case 'browse':case 'share':if(nearby)send(a);break
   case 'pair':pairDialog(id);break
   case 'pick':
@@ -364,7 +376,7 @@ document.addEventListener('click',e=>{
    if($('#filter').classList.contains('shown'))$('#query').focus()
    else navigate(tab)
    break
-  case 'add':modal('添加影片',`<div class="choices">${['import','browser','download','note'].map(choice).join('')}</div><p class="helper">${native?'导入会创建本机副本。请保留原件，平台专用的缓存仍需在原 App 播放。':'当前为浏览器体验版。视频不上传，关闭页面会清空本次记录。'}</p>`);break
+  case 'add':modal('添加影片',`<div class="choices">${['import','browser','download',...(nearby?['family']:[]),'note'].map(choice).join('')}</div><p class="helper">${native?'导入会创建本机副本。请保留原件，平台专用的缓存仍需在原 App 播放。':'当前为浏览器体验版。视频不上传，关闭页面会清空本次记录。'}</p>`);break
   case 'browser':searchDialog();break
   case 'download':downloadDialog();break
   case 'note':addNote();break
