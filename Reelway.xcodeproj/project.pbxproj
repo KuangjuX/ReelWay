@@ -4,6 +4,24 @@
  classes = {};
  objectVersion = 56;
  objects = {
+  6F7FF2B6D2CD2A11770C0C95 = {
+   isa = PBXFileReference;
+   lastKnownFileType = text.plist.xml;
+   path = "LocalNetwork.plist";
+   sourceTree = SOURCE_ROOT;
+  };
+  550637E664A7B9A4C80E352F = {
+   isa = PBXFileReference;
+   lastKnownFileType = sourcecode.swift;
+   path = "Reelway.swiftpm/App/HomeLibrary.swift";
+   sourceTree = SOURCE_ROOT;
+  };
+  36D02EC7B3C9D05CEE1622DF = {
+   isa = PBXFileReference;
+   lastKnownFileType = sourcecode.swift;
+   path = "Reelway.swiftpm/App/LocalTransfer.swift";
+   sourceTree = SOURCE_ROOT;
+  };
   B1240CC55927087A01468749 = {
    isa = PBXFileReference;
    lastKnownFileType = sourcecode.swift;
@@ -135,10 +153,20 @@
    isa = PBXBuildFile;
    fileRef = 79F552468B994377C1E3B62F;
   };
+  E48492D36C6D69AC902B1B27 = {
+   isa = PBXBuildFile;
+   fileRef = 36D02EC7B3C9D05CEE1622DF;
+  };
+  6834516291FEFD9CBDF2EAF1 = {
+   isa = PBXBuildFile;
+   fileRef = 550637E664A7B9A4C80E352F;
+  };
   D5B9ABBCC2038016EBF991E9 = {
    isa = PBXSourcesBuildPhase;
    buildActionMask = 2147483647;
    files = (
+    6834516291FEFD9CBDF2EAF1,
+    E48492D36C6D69AC902B1B27,
     56A8855408A38F39D1168C6F,
     A58DB5CEB6BA0A054761AA22,
     28C9CEF05A9719550DAC3707,
@@ -208,11 +236,12 @@
     PRODUCT_BUNDLE_IDENTIFIER = app.reelway.personal;
     ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
     GENERATE_INFOPLIST_FILE = YES;
+    INFOPLIST_FILE = LocalNetwork.plist;
     INFOPLIST_KEY_CFBundleDisplayName = "映途";
     INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
     CODE_SIGN_STYLE = Automatic;
-    CURRENT_PROJECT_VERSION = "1";
-    MARKETING_VERSION = "1.0";
+    CURRENT_PROJECT_VERSION = "2";
+    MARKETING_VERSION = "1.1";
     SWIFT_EMIT_LOC_STRINGS = NO;
     INFOPLIST_KEY_CFBundleDevelopmentRegion = zh_CN;
     LD_RUNPATH_SEARCH_PATHS = (
@@ -239,11 +268,12 @@
     PRODUCT_BUNDLE_IDENTIFIER = app.reelway.personal;
     ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
     GENERATE_INFOPLIST_FILE = YES;
+    INFOPLIST_FILE = LocalNetwork.plist;
     INFOPLIST_KEY_CFBundleDisplayName = "映途";
     INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
     CODE_SIGN_STYLE = Automatic;
-    CURRENT_PROJECT_VERSION = "1";
-    MARKETING_VERSION = "1.0";
+    CURRENT_PROJECT_VERSION = "2";
+    MARKETING_VERSION = "1.1";
     SWIFT_EMIT_LOC_STRINGS = NO;
     INFOPLIST_KEY_CFBundleDevelopmentRegion = zh_CN;
     LD_RUNPATH_SEARCH_PATHS = (
@@ -303,10 +333,20 @@
    isa = PBXBuildFile;
    fileRef = 79F552468B994377C1E3B62F;
   };
+  9131C9D3C04828F1BDD703D2 = {
+   isa = PBXBuildFile;
+   fileRef = 36D02EC7B3C9D05CEE1622DF;
+  };
+  148EB19A90DD72216477BBBD = {
+   isa = PBXBuildFile;
+   fileRef = 550637E664A7B9A4C80E352F;
+  };
   C176D24BC1BFFA8F4791505C = {
    isa = PBXSourcesBuildPhase;
    buildActionMask = 2147483647;
    files = (
+    148EB19A90DD72216477BBBD,
+    9131C9D3C04828F1BDD703D2,
     0420878FD48A75E10D9696F3,
     FA71570344C88579733C0F13,
     E71C730E1F62C8D369E95217,
@@ -376,11 +416,12 @@
     PRODUCT_BUNDLE_IDENTIFIER = app.reelway.personal.mac;
     ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
     GENERATE_INFOPLIST_FILE = YES;
+    INFOPLIST_FILE = LocalNetwork.plist;
     INFOPLIST_KEY_CFBundleDisplayName = "映途";
     INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
     CODE_SIGN_STYLE = Automatic;
-    CURRENT_PROJECT_VERSION = "1";
-    MARKETING_VERSION = "1.0";
+    CURRENT_PROJECT_VERSION = "2";
+    MARKETING_VERSION = "1.1";
     SWIFT_EMIT_LOC_STRINGS = NO;
     INFOPLIST_KEY_CFBundleDevelopmentRegion = zh_CN;
     LD_RUNPATH_SEARCH_PATHS = (
@@ -395,6 +436,7 @@
     CODE_SIGN_ENTITLEMENTS = Mac.entitlements;
     ENABLE_USER_SELECTED_FILES = readwrite;
     ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+    ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
    };
    name = Debug;
   };
@@ -405,11 +447,12 @@
     PRODUCT_BUNDLE_IDENTIFIER = app.reelway.personal.mac;
     ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
     GENERATE_INFOPLIST_FILE = YES;
+    INFOPLIST_FILE = LocalNetwork.plist;
     INFOPLIST_KEY_CFBundleDisplayName = "映途";
     INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
     CODE_SIGN_STYLE = Automatic;
-    CURRENT_PROJECT_VERSION = "1";
-    MARKETING_VERSION = "1.0";
+    CURRENT_PROJECT_VERSION = "2";
+    MARKETING_VERSION = "1.1";
     SWIFT_EMIT_LOC_STRINGS = NO;
     INFOPLIST_KEY_CFBundleDevelopmentRegion = zh_CN;
     LD_RUNPATH_SEARCH_PATHS = (
@@ -424,6 +467,7 @@
     CODE_SIGN_ENTITLEMENTS = Mac.entitlements;
     ENABLE_USER_SELECTED_FILES = readwrite;
     ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+    ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
    };
    name = Release;
   };
@@ -464,6 +508,8 @@
    isa = PBXGroup;
    name = App;
    children = (
+    550637E664A7B9A4C80E352F,
+    36D02EC7B3C9D05CEE1622DF,
     B1240CC55927087A01468749,
     7B5ECC2443D061C850C29EC1,
     B183378059C97349F85AFA6F,
@@ -489,6 +535,7 @@
    isa = PBXGroup;
    name = Reelway;
    children = (
+    6F7FF2B6D2CD2A11770C0C95,
     EED084913E82FC7EADA9FEE0,
     506F7BBCF8B7451EF244C38E,
     91EE9CBCC662AA7A3629D350,

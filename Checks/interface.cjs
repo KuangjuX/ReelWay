@@ -116,3 +116,56 @@ test('native sample is imported via the bridge, never passed as media bytes',t=>
  act('keepSample')
  assert.deepEqual(out.at(-1),{action:'keepSample'})
 })
+
+const nearby = {canHost:false,phase:'idle',message:'',name:'',code:'',count:0,devices:[],movies:[]}
+test('home sharing is opt-in and absent in the browser and unconfigured native builds',t=>{
+ for(const native of [false,true]){
+  const {q,w}=surface(t,native)
+  assert.equal(q('[data-id=nearby]'),null)
+  if(!native){w.receive('nearby',nearby);assert.equal(q('[data-id=nearby]'),null)}
+ }
+})
+test('Mac can share playable films, see the current code, and stop sharing',t=>{
+ const {act,press,w,q,out,html}=surface(t,true)
+ w.receive('state',{...base,items:[film('bad',123,0,{issue:'缺失'})]})
+ w.receive('nearby',{...nearby,canHost:true})
+ press('[data-id=nearby]');assert(q('[data-act=share]').disabled)
+ w.receive('state',{...base,items:[film('A',360,0)]})
+ act('share');assert.deepEqual(out.at(-1),{action:'share'})
+ w.receive('nearby',{...nearby,phase:'sharing',code:'ABCD4567WXYZ2345',name:'映途 Mac · 1234',count:1})
+ assert.match(html(),/ABCD 4567 WXYZ 2345/)
+ act('disconnect');assert.deepEqual(out.at(-1),{action:'disconnect'})
+ w.receive('nearby',nearby);assert.doesNotMatch(html(),/ABCD/)
+})
+test('pairing validates and normalizes the code, treats Bonjour names as text',t=>{
+ const {act,press,w,q,d,out,set,submit}=surface(t,true)
+ w.receive('nearby',nearby)
+ press('[data-id=nearby]')
+ assert.equal(q('[data-act=share]'),null)
+ act('browse');assert.deepEqual(out.at(-1),{action:'browse'})
+ w.receive('nearby',{...nearby,phase:'searching',devices:[{id:'p1',name:'<img src=x>'}]})
+ act('pair');assert.equal(d.querySelectorAll('img').length,0)
+ set('#f_code','bad');submit();assert(q('dialog').open)
+ set('#f_code','abcd-4567 wxyz 2345');submit()
+ assert.deepEqual(out.at(-1),{action:'pair',id:'p1',code:'ABCD4567WXYZ2345'})
+})
+test('home selection skips existing and busy movies, persists across filtering and sends IDs only',t=>{
+ const {act,press,w,q,out,set,html}=surface(t,true)
+ const movie=id=>film(id,600,0,{digest:'digest'+id})
+ const items=[movie('a')],movies=['a','b','c','d'].map(movie)
+ const jobs=[{id:'t',remoteID:'b',state:'busy',cancel:true}]
+ w.receive('state',{...base,items,jobs})
+ w.receive('nearby',{...nearby,phase:'connected',name:'Mac',movies})
+ press('[data-id=nearby]')
+ assert.match(html(),/已存本机/);assert.match(html(),/传输中/)
+ assert(q('[data-id=a]').disabled);assert(q('[data-id=b]').disabled)
+ press('[data-id=c]');set('#query','电影d');act('selectAll')
+ assert.match(html(),/已选 2 部 · 7.80 GB/)
+ w.receive('state',{...base,items,jobs,free:7800000000})
+ assert(q('[data-act=pull]').disabled)
+ w.receive('state',{...base,items,jobs})
+ act('pull')
+ assert.deepEqual(JSON.parse(JSON.stringify(out.at(-1))),{action:'pull',ids:['c','d']})
+ act('disconnect');assert(q('dialog').open)
+ act('stopConfirmed');assert.deepEqual(out.at(-1),{action:'disconnect'})
+})

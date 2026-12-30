@@ -202,3 +202,32 @@ dialog h3{margin:18px 0 7px}
 @media(max-width:380px){.hero .btn{padding:0 13px;font-size:13px;gap:5px}.headline .actions{gap:6px}}
 @media(max-width:340px){.hero .btn{padding:0 11px}.hero .btn .sym{width:15px}}
 .headline{min-width:0}.headline p{overflow-wrap:anywhere}
+
+.family h2,.peer strong{overflow-wrap:anywhere}
+.family p{max-width:35em;font-size:14px;line-height:1.7;text-shadow:0 1px 3px #000}
+.familyActions,.pairCode,.selection,.remoteFilm{display:flex;align-items:center;gap:12px}
+.familyActions{flex-wrap:wrap;gap:0 12px}
+.pairCode{margin:20px 0;padding:20px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.pairCode strong{color:var(--sun);user-select:all;-webkit-user-select:all;font:600 clamp(16px,3vw,28px) ui-monospace,monospace;letter-spacing:.06em}
+#f_code{font-family:ui-monospace,monospace;text-transform:uppercase}
+.nearbyError{margin-top:16px;color:var(--error);font-size:15px}
+.peer{width:100%;flex-direction:row;align-items:center;margin-top:10px;padding:15px;text-align:left}
+.selection{position:sticky;top:0;z-index:1;justify-content:space-between;background:var(--panel);border:1px solid var(--line);padding:14px 16px;border-radius:var(--radius);flex-wrap:wrap}
+.selection p{margin-top:4px}
+.remoteFilm{width:100%;padding:18px 8px;border-bottom:1px solid var(--line);text-align:left;justify-content:flex-start}
+.remoteFilm span:nth-child(2){min-width:0;margin-right:auto}
+.remoteFilm strong{overflow-wrap:anywhere}
+.remoteFilm small{display:block;margin-top:5px}
+.remoteFilm>small{white-space:nowrap;color:var(--jade);margin:0}
+.remoteFilm[aria-pressed=true]>.sym{color:var(--sun)}
+.remoteFilm[aria-pressed=true] .badge{color:var(--sun);background:#52382088}
+.remoteFilm:disabled{opacity:.72}
+@media(max-width:760px){
+  aside:has([data-id="nearby"]) .foot{width:16.66%}
+  .selection{padding:12px;font-size:13px;gap:8px}
+  .remoteFilm{padding:16px 1px}
+}
+@media(max-width:360px){
+  aside:has([data-id="nearby"]) nav button,aside:has([data-id="nearby"]) #helpBtn{font-size:10px}
+  .remoteFilm .badge{display:none}
+}

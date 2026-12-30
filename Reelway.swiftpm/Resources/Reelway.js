@@ -5,6 +5,8 @@ const send=(action,data={})=>native.postMessage({action,...data})
 const art='Alpine.jpg'
 const sample='Crossing.mp4'
 const shapes={
+ nearby:'<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v3m-5 0h10M8 10a6 6 0 0 1 8 0m-6 2a3 3 0 0 1 4 0m-2 2h.01"/>',
+ circle:'<circle cx="12" cy="12" r="9.2"/>',
  library:'<rect x="3" y="3" width="7.2" height="7.2" rx="1.8"/><rect x="13.8" y="3" width="7.2" height="7.2" rx="1.8"/><rect x="3" y="13.8" width="7.2" height="7.2" rx="1.8"/><rect x="13.8" y="13.8" width="7.2" height="7.2" rx="1.8"/>',
  trip:'<path d="M20.9 3.1c1 1 .3 2.8-.8 3.9l-4.3 4.3 1.4 8.1-2 2-3.5-6.6-4.2 3.7.2 2.9L6.5 22l-1.9-3-3-1.9.9-1.3 2.9.3 3.7-4.3-6.6-3.4 2-2 8.1 1.4 4.3-4.3c1.1-1.1 3-1.4 4-.4Z"/>',
  jobs:'<path d="M3 15v3a2.8 2.8 0 0 0 2.8 2.8h12.4A2.8 2.8 0 0 0 21 18v-3M12 3v12m-5-5 5 5 5-5"/>',
@@ -53,7 +55,8 @@ const progress=v=>`<div class="track"><i style="width:${Math.min(100,Math.max(0,
 const posts=new Map(), sources=new Map()
 let state={items:[],jobs:[],notes:[],checking:false,free:-1,warning:''}
 let tab='library',query='',journey=3,toastTimer
-let nowPlaying=null
+let nowPlaying=null,nearby=null
+const selected=new Set()
 const matches=s=>s.toLocaleLowerCase().includes(query)
 const findFilm=id=>state.items.find(f=>f.id===id)
 const dialog=$('#modal')
@@ -70,6 +73,11 @@ function navigate(t){
  render()
 }
 function receive(kind,value){
+ if(kind==='nearby'&&native){
+  nearby=value;tabs.nearby='家庭片库'
+  if(nearby.phase!=='connected')selected.clear()
+  render()
+ }
  if(kind==='state'){state=value;render()}
  if(kind==='toast')toast(value)
  if(kind==='poster'){
@@ -77,7 +85,7 @@ function receive(kind,value){
    for(let im of document.querySelectorAll('[data-cover]'))if(im.dataset.cover===value.id)im.src=url
  }
  if(kind==='tab')navigate(value)
- if(kind==='jobs'){state.jobs=value;nav();if(tab==='jobs')render()}
+ if(kind==='jobs'){state.jobs=value;nav();if(tab==='jobs'||tab==='nearby')render()}
 }
 window.receive=receive
 const choiceData={
@@ -160,12 +168,76 @@ function reminders(){
  ${n.link?`<button class="btn" data-act="visit" data-id="${n.id}">打开链接 ${icon('open',16)}</button>`:''}
  <button class="iconbtn" data-act="forget" data-id="${n.id}" aria-label="移除记录">${icon('trash',18)}</button></article>`).join(''):query?noResults():blank('notes','没有平台记录','可导出的 MP4、MOV 文件可以直接导入片库。'))
 }
+function localMovies(){
+ const saved=new Set(state.items.filter(f=>!f.issue).map(f=>f.digest))
+ const busy=new Set(state.jobs.filter(j=>j.state==='busy').map(j=>j.remoteID))
+ const movies=nearby.movies.map(f=>({...f,status:saved.has(f.digest)?'已存本机':busy.has(f.id)?'传输中':''}))
+ for(const f of movies)if(f.status)selected.delete(f.id)
+ const chosen=movies.filter(f=>selected.has(f.id))
+ const total=chosen.reduce((sum,f)=>sum+f.bytes,0)
+ const shortage=chosen.length && state.free>=0 && total+64*1024*1024>state.free
+ const visible=movies.filter(f=>matches(f.title))
+ return `<div class="ruler"><h2>可选影片 <small>${visible.length} 部</small></h2>
+ <button class="link" data-act="selectAll">${visible.every(f=>f.status||selected.has(f.id))?'取消全选':'全选当前'}</button></div>
+ <div class="selection"><div><strong>已选 ${chosen.length} 部 · ${size(total)}</strong>
+ <p class="${shortage?'bad':''}">${shortage?'空间不足，请减少选择':state.free>=0?'本机可用 '+size(state.free):'下载后可离线观看'}</p></div>
+ <button class="btn primary" data-act="pull" ${!chosen.length||shortage?'disabled':''}>${icon('jobs',17)}下载到本机</button></div>`+
+ (visible.length?visible.map(f=>`<button class="remoteFilm" data-act="pick" data-id="${esc(f.id)}"
+ aria-pressed="${selected.has(f.id)}" ${f.status?'disabled':''}>
+ <span class="badge">${icon('film',21)}</span><span><strong>${esc(f.title)}</strong>
+ <small>${clock(f.duration)} · ${size(f.bytes)} · ${esc(f.ext.toUpperCase())}${f.audio?'':' · 无音轨'}</small></span>
+ ${f.status?`<small>${f.status}</small>`:icon(selected.has(f.id)?'ok':'circle',23)}</button>`).join(''):noResults())
+}
+function family(){
+ const {canHost,phase,name,count,code,devices,message}=nearby
+ const stop=label=>`<button class="btn outline" data-act="disconnect">${label}</button>`
+ const banner=(tag,title,body,actions)=>`<section class="tripbox family"><div class="eyebrow">${tag}</div>
+ <h2>${esc(title)}</h2><p>${body}</p><div class="familyActions">${actions}</div></section>`
+ const warning=message?`<p role="alert" class="nearbyError">${esc(message)}</p>`:''
+ if(phase==='sharing'||phase==='starting'){
+  return banner(phase==='sharing'?'正在共享 · '+count+' 部':'正在开启共享',name,
+    '在另一台设备上进入「家庭片库」，查找并选择这台 Mac。配对码仅供本次共享使用。',
+    stop('停止共享'))+
+   (code?`<div class="pairCode"><span>配对码</span><strong>${esc(code.match(/.{1,4}/g).join(' '))}</strong></div>`:'')+
+   '<p class="intro">共享期间请保持 Mac 唤醒。新增影片需要停止后重新共享，关闭窗口会断开连接。</p>'
+ }
+ if(phase==='connected'){
+  return banner('已配对 · '+nearby.movies.length+' 部',name,'下载时请保持两台设备在同一网络，并让映途留在前台。',stop('断开连接'))+localMovies()
+ }
+ if(phase==='pairing')return banner('正在配对',name,'正在读取 Mac 上的片库…',stop('取消配对'))
+ if(phase==='searching'){
+  return banner('同一 Wi-Fi','查找附近的 Mac','请在 Mac 的「家庭片库」中开启共享，并允许两端访问本地网络。',stop('停止查找'))+warning+
+   (devices.length?`<div class="ruler"><h2>发现的设备</h2></div>`+devices.map(d=>
+    `<button class="choice peer" data-act="pair" data-id="${esc(d.id)}"><span class="badge green">${icon('nearby',24)}</span><span><strong>${esc(d.name)}</strong><small>输入配对码</small></span>${icon('right',18)}</button>`).join(''):
+    blank('nearby','正在查找…','如果一直未发现，请确认 Mac 已开启共享，并避免使用隔离设备的访客网络。'))
+ }
+ const available=state.items.filter(f=>!f.issue).length
+ const browse=`<button class="btn ${canHost?'outline':'primary'}" data-act="browse">${icon('search',17)}查找 Mac</button>`
+ if(!canHost)return banner('同一 Wi-Fi','从 Mac 带走电影','在 Mac 开启共享，输入配对码后，可以一次选取多部电影下载到本机。',browse)+warning
+ return banner('本机可用 · '+available+' 部','共享这台 Mac 的片库','持有配对码的设备可浏览并下载当前全部可用影片。播放进度、旅途片单和平台记录留在本机。',
+  `<button class="btn primary" data-act="share" ${available?'':'disabled'}>${icon('nearby',19)}开启共享</button>`+browse)+warning+
+  (available?'':blank('film','还没有可以共享的影片','先导入电影，或在「我的片库」加入内置样片。','goLibrary','前往片库'))
+}
+function pairDialog(id){
+ const device=nearby.devices.find(d=>d.id===id)
+ if(!device)return
+ form('连接 '+device.name,`<p>输入 Mac 上的 16 位配对码，空格可省略。</p>
+ <label for="f_code">配对码</label><input id="f_code" name="code" maxlength="32" placeholder="XXXX XXXX XXXX XXXX"
+ autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" autofocus required>`,'读取片库',data=>{
+  const code=data.code.toUpperCase().replace(/[\s-]/g,'')
+  if(!/^[2-9A-HJ-NP-Z]{16}$/.test(code))return '请核对配对码，使用 16 位字母和数字。'
+  send('pair',{id,code})
+ })
+}
 function render(){
  nav()
  $('#heading').textContent=tabs[tab]
  $('#warn').hidden=!state.warning;$('#warn').textContent=state.warning
- $('#query').placeholder=tab==='library'?'搜索片库':tab==='trip'?'搜索片单':tab==='jobs'?'搜索任务':'搜索片名或平台'
- $('#screen').innerHTML=({library,trip,jobs:jobList,notes:reminders})[tab]()
+ const hideFilter=tab==='nearby'&&nearby.phase!=='connected'
+ $('#filter').hidden=hideFilter;$('#miniSearch').hidden=hideFilter
+ $('#query').placeholder=tab==='nearby'?'搜索 Mac 片库':tab==='library'?'搜索片库':tab==='trip'?'搜索片单':tab==='jobs'?'搜索任务':'搜索片名或平台'
+ $('#query').setAttribute('aria-label',$('#query').placeholder)
+ $('#screen').innerHTML=({library,trip,jobs:jobList,notes:reminders,nearby:family})[tab]()
 }
 
 function modal(title,body){
@@ -194,7 +266,7 @@ function menu(action,id,symbol,label,kind=''){
 function help(){
  modal('离线观影指南',`${native?'':`<p class="helper">浏览器体验版可试播样片和你选取的视频，关闭页面会清空记录。长期离线保存和应用内下载请使用随附的苹果端工程。</p>`}
  <h3>从浏览器或视频 App 添加</h3><p>在网站下载可保存的 MP4 或 MOV 文件，再到「文件」的「下载」文件夹选取。视频 App 如能导出原文件，也可以这样添加。遇到仅限原 App 播放的缓存，可在「平台记录」记下有效期。</p>
- <h3>在设备之间传片</h3><p>在苹果端影片菜单选择「导出文件」，存到 iCloud 云盘。另一台设备从云盘导入本机副本。各设备的片库、进度和平台记录独立保存。</p>
+ <h3>在设备之间传片</h3><p>${nearby?'同一 Wi-Fi 下，可在 Mac 的「家庭片库」开启共享，另一台设备选择「查找 Mac」并输入配对码下载影片。也可以':''}在苹果端影片菜单选择「导出文件」，存到 iCloud 云盘。另一台设备从云盘导入本机副本。各设备的片库、进度和平台记录独立保存。</p>
  <h3>出发前检查</h3><p>点书签加入旅途片单，按旅程长度选片。完成检查后开启飞行模式，重新打开应用并试播几段。内置短片无声，请用自己的电影测试声音。</p>
  <h3>存储和隐私</h3><p>苹果端的离线副本不计入 iCloud 备份。请保留原件，删除应用可能清除副本。搜索词只在你主动搜索后传给所选网站。直链应当能在未登录时直接打开，请勿填写账号或密码。</p>
  ${native?`<p class="helper">影片占用 ${size(state.items.reduce((s,f)=>s+f.bytes,0))}${state.free>=0?' · 设备可用 '+size(state.free):''}</p>`:''}
@@ -265,6 +337,24 @@ document.addEventListener('click',e=>{
  const a=button.dataset.act,id=button.dataset.id,f=findFilm(id)
  if(dialog.open)dialog.close()
  switch(a){
+  case 'browse':case 'share':if(nearby)send(a);break
+  case 'pair':pairDialog(id);break
+  case 'pick':
+   if(selected.has(id))selected.delete(id);else selected.add(id)
+   render();break
+  case 'selectAll':{
+   const ids=[...document.querySelectorAll('.remoteFilm:not(:disabled)')].map(b=>b.dataset.id)
+   const clear=ids.every(key=>selected.has(key))
+   for(const key of ids)if(clear)selected.delete(key);else selected.add(key)
+   render();break
+  }
+  case 'pull':if(selected.size)send('pull',{ids:[...selected]});break
+  case 'disconnect':
+   if(state.jobs.some(j=>j.remoteID&&j.cancel)){
+    modal('断开家庭片库','<p>尚未传完的影片会取消下载，已入库影片会保留。</p><div class="row"><button class="btn" data-act="close">继续下载</button><button class="btn danger fill" data-act="stopConfirmed">断开连接</button></div>')
+   }else send('disconnect')
+   break
+  case 'stopConfirmed':send('disconnect');break
   case 'help':help();break
   case 'nav':navigate(id);break
   case 'goLibrary':navigate('library');break

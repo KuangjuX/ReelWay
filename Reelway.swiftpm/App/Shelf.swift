@@ -22,6 +22,11 @@ private struct Snapshot: Encodable {
     let warning: String
 }
 private struct Poster: Encodable { let id: String; let jpeg: String }
+private enum Source {
+    case staged
+    case file(URL)
+    case nearby(SharedMovie)
+}
 
 @MainActor
 final class Shelf: ObservableObject {
@@ -35,7 +40,9 @@ final class Shelf: ObservableObject {
     private var films: [Film] = []
     private var notes: [Reminder] = []
     private var jobs: [Transfer] = []
-    private var queue: [(Ticket, URL?)] = []
+    private var queue: [(Ticket, Source)] = []
+    private lazy var home = HomeLibrary { [weak self] state in self?.send("nearby", state) }
+    private var active: Task<Void, Never>?
     private var busy: String?
     private var checking = false
     private var started = false
@@ -118,36 +125,116 @@ final class Shelf: ObservableObject {
             let ext = url.pathExtension.lowercased()
             let t = Ticket(id: UUID().uuidString, title: String(url.deletingPathExtension().lastPathComponent.prefix(128)), ext: ext)
             guard Disk.formats.contains(ext) else { fail(t, "请选择 MP4、MOV 或 M4V 文件。"); continue }
-            enqueue(t, from: url)
+            enqueue(t, source: .file(url))
         }
         send("tab", "jobs")
     }
-    func enqueue(_ ticket: Ticket, from url: URL? = nil) {
+    func enqueue(_ ticket: Ticket) {
+        enqueue(ticket, source: .staged)
+    }
+    private func enqueue(_ ticket: Ticket, source: Source) {
         guard running.insert(ticket.id).inserted else { return }
-        setJob(Transfer(id: ticket.id, title: ticket.title, detail: "等待入库"))
-        queue.append((ticket, url))
+        var job = Transfer(id: ticket.id, title: ticket.title, detail: "等待入库")
+        if case .nearby(let movie) = source {
+            job.remoteID = movie.id
+            job.cancel = true
+            job.detail = "等待从 Mac 下载"
+        }
+        setJob(job)
+        queue.append((ticket, source))
         next()
     }
+
+    private func pull(_ ids: [String]) throws {
+        guard home.state.phase == "connected" else { throw Problem("请先连接家庭片库。") }
+        let requested = Set(ids)
+        let pending = Set(jobs.filter { $0.state == "busy" }.compactMap(\.remoteID))
+        var known = Set(films.filter { $0.issue.isEmpty }.map(\.digest))
+        var bytes: Int64 = 0
+        var movies: [SharedMovie] = []
+        for movie in home.state.movies where requested.contains(movie.id) && !pending.contains(movie.id) {
+            guard known.insert(movie.digest).inserted else { continue }
+            guard movie.bytes <= Int64.max - bytes else { throw Problem("影片总大小超出限制。") }
+            bytes += movie.bytes
+            movies.append(movie)
+        }
+        guard !movies.isEmpty else { throw Problem("影片已在本机或任务列表中。") }
+        try Disk.checkSpace(bytes: bytes)
+        for movie in movies {
+            let ticket = Ticket(id: UUID().uuidString, title: movie.title, ext: movie.ext,
+                                expectedDigest: movie.digest)
+            enqueue(ticket, source: .nearby(movie))
+        }
+        send("tab", "jobs")
+    }
+
+    private func cancel(_ id: String) {
+        guard let job = jobs.first(where: { $0.id == id && $0.cancel }) else { return }
+        guard job.remoteID != nil else { Downloads.shared.cancel(id); return }
+        if let index = queue.firstIndex(where: { $0.0.id == id }) {
+            let (ticket, _) = queue.remove(at: index)
+            running.remove(id)
+            fail(ticket, "已取消从 Mac 下载。")
+        } else if busy == id {
+            active?.cancel()
+        }
+    }
+
+    func stopSharing() {
+        for job in jobs where job.cancel && job.remoteID != nil { cancel(job.id) }
+        home.stop()
+    }
+
+    private func receive(_ movie: SharedMovie, ticket: Ticket) async throws {
+        try Disk.fm.createDirectory(at: ticket.dir, withIntermediateDirectories: true)
+        progress(ticket, "正在连接 Mac", -1)
+        do {
+            try Task.checkCancellation()
+            let connection = try home.connection()
+            try await LocalTransfer.download(movie, via: connection, to: ticket.url) { value in
+                DispatchQueue.main.async { Shelf.shared.progress(ticket, "正在从 Mac 下载", value) }
+            }
+            try Task.checkCancellation()
+        } catch {
+            if Task.isCancelled { throw Problem("已取消从 Mac 下载。") }
+            if error is Problem { throw error }
+            throw Problem("从 Mac 下载中断，请确认两台设备仍在同一网络后重试。")
+        }
+        guard var job = jobs.first(where: { $0.id == ticket.id }) else { throw Problem("任务不存在。") }
+        job.cancel = false
+        setJob(job)
+        try Disk.write(ticket, to: ticket.receipt)
+    }
+
     private func next() {
         guard busy == nil, !queue.isEmpty else { return }
         let (t, source) = queue.removeFirst()
         busy = t.id
-        let message = source == nil ? "校验下载文件" : "正在复制到本机"
-        progress(t, message, 0)
-        Task {
+        active = Task {
             defer {
                 running.remove(t.id)
+                active = nil
                 busy = nil
                 next()
             }
             do {
+                let message: String
+                switch source {
+                case .nearby(let movie):
+                    try await receive(movie, ticket: t)
+                    message = "核对 Mac 原件"
+                case .file: message = "正在复制到本机"
+                case .staged: message = "校验下载文件"
+                }
+                progress(t, message, 0)
                 let hash = try await Task.detached(priority: .utility) { () throws -> String in
                     let update: @Sendable (Double) -> Void = { v in
                         DispatchQueue.main.async { Shelf.shared.progress(t, message, v) }
                     }
-                    if let source { return try Disk.importFile(source, ticket: t, progress: update) }
+                    if case .file(let url) = source { return try Disk.importFile(url, ticket: t, progress: update) }
                     return try Disk.digest(t.url, progress: update)
                 }.value
+                try t.verify(hash)
                 if let old = films.first(where: { $0.digest == hash && $0.issue.isEmpty }) {
                     try? Disk.fm.removeItem(at: t.dir)
                     setJob(Transfer(id: t.id, title: t.title, detail: "已跳过，与「" + old.title + "」完全相同", progress: 1, state: "done"))
@@ -210,13 +297,25 @@ final class Shelf: ObservableObject {
             case "ready":
                 start()
                 publish()
+                #if !SWIFT_PACKAGE
+                send("nearby", home.state)
+                #endif
                 for f in films { poster(f) }
+            #if !SWIFT_PACKAGE
+            #if os(macOS)
+            case "share": try home.share(films)
+            #endif
+            case "browse": home.browse()
+            case "pair": try home.pair(id: id, input: text("code"))
+            case "pull": try pull(payload["ids"] as? [String] ?? [])
+            case "disconnect": stopSharing()
+            #endif
             case "import": importing = true
             case "download":
                 guard let link = secureURL(text("url")) else { throw Problem("请输入有效的 HTTPS 直链。") }
                 try Downloads.shared.begin(link, title: text("title"))
                 send("tab", "jobs")
-            case "cancel": Downloads.shared.cancel(id)
+            case "cancel": cancel(id)
             case "clear": jobs.removeAll { $0.state != "busy" }; publish()
             case "open":
                 guard let link = secureURL(text("url")) else { throw Problem("只允许打开 HTTPS 地址。") }
@@ -227,7 +326,7 @@ final class Shelf: ObservableObject {
                 #endif
             case "keepSample":
                 guard let url = Resources.file("Crossing", "mp4") else { throw Problem("找不到短片资源。") }
-                enqueue(Ticket(id: UUID().uuidString, title: "暮色列车", ext: "mp4"), from: url)
+                enqueue(Ticket(id: UUID().uuidString, title: "暮色列车", ext: "mp4"), source: .file(url))
                 send("tab", "jobs")
             case "sample":
                 guard let url = Resources.file("Crossing", "mp4") else { throw Problem("找不到短片资源。") }

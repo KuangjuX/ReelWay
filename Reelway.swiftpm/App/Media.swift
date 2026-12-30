@@ -46,9 +46,16 @@ struct Ticket: Codable {
     let id: String
     let title: String
     let ext: String
+    var expectedDigest: String? = nil
     var dir: URL { Disk.pending.appendingPathComponent(id, isDirectory: true) }
     var url: URL { dir.appendingPathComponent("film." + ext) }
     var receipt: URL { dir.appendingPathComponent("ready.json") }
+
+    func verify(_ digest: String) throws {
+        if let expectedDigest, expectedDigest != digest {
+            throw Problem("文件与 Mac 原件的内容摘要不一致，请检查原件后重新下载。")
+        }
+    }
 }
 
 struct Transfer: Codable {
@@ -58,6 +65,7 @@ struct Transfer: Codable {
     var progress: Double = -1
     var state = "busy"
     var cancel = false
+    var remoteID: String? = nil
 }
 
 enum Disk {

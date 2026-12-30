@@ -32,6 +32,7 @@ struct ReelwayApp: App {
         #if os(macOS)
         Window("映途", id: "cinema") {
             Home().frame(minWidth: 640, minHeight: 460)
+                .onDisappear { Shelf.shared.stopSharing() }
         }
         .defaultSize(width: 1180, height: 810)
         #else
