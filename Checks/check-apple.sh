@@ -25,7 +25,7 @@ xcodebuild -version
 for platform in 'Mac' 'iOS'; do
   if [[ "$platform" == Mac ]]; then
     scheme=ReelwayMac
-    destination='platform=macOS'
+    destination="platform=macOS,arch=$(uname -m)"
     info='Debug/ReelwayMac.app/Contents/Info.plist'
   else
     scheme=Reelway
