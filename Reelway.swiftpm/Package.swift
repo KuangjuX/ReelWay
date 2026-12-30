@@ -9,7 +9,7 @@ let package = Package(
         .iOSApplication(
             name: "映途",
             targets: ["AppModule"],
-            displayVersion: "1.1", bundleVersion: "2",
+            displayVersion: "1.2", bundleVersion: "3",
             appIcon: .placeholder(icon: .camera),
             accentColor: .presetColor(.orange),
             supportedDeviceFamilies: [.pad, .phone],

@@ -15,8 +15,11 @@ import AppKit
 final class Lifecycle: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
                      completionHandler: @escaping () -> Void) {
-        guard identifier == Downloads.name else { completionHandler(); return }
-        Downloads.shared.finishedEvents = completionHandler
+        switch identifier {
+        case Downloads.name: Downloads.shared.finishedEvents = completionHandler
+        case HLSDownloads.name: HLSDownloads.shared.finishedEvents = completionHandler
+        default: completionHandler(); return
+        }
         Shelf.shared.start()
     }
 }
@@ -48,7 +51,7 @@ extension Film: Transferable {
         FileRepresentation(exportedContentType: .mpeg4Movie) { (film: Film) in
             SentTransferredFile(film.url)
         }
-            .exportingCondition { $0.ext != "mov" }
+            .exportingCondition { $0.ext == "mp4" || $0.ext == "m4v" }
         FileRepresentation(exportedContentType: .quickTimeMovie) { (film: Film) in
             SentTransferredFile(film.url)
         }
@@ -75,6 +78,7 @@ struct Home: View {
         .preferredColorScheme(.dark)
         .task { shelf.start() }
         .onChange(of: phase) { _, p in if p == .active { shelf.publish() } }
+        .sheet(item: $shelf.browsing) { request in BrowserSheet(request: request) }
         .fileImporter(isPresented: $shelf.importing,
                       allowedContentTypes: [.mpeg4Movie, .quickTimeMovie, UTType(filenameExtension: "m4v") ?? .movie],
                       allowsMultipleSelection: true) { result in

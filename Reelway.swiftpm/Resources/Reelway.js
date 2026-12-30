@@ -93,9 +93,9 @@ function receive(kind,value){
 window.receive=receive
 const choiceData={
  family:['nearby','','家庭片库','查找 Mac 或管理共享'],
- browser:['browser','green','浏览器搜片','搜索片名或查找片源'],
+ browser:['browser','green','浏览器搜片',native?'搜索片名或粘贴网页':'搜索片名或查找片源'],
  import:['folder','orange','从文件导入',native?'本机、云盘或移动硬盘':'选择 MP4 或 MOV 文件'],
- download:['chain','purple','链接下载',native?'粘贴视频直链':'在浏览器中打开直链'],
+ download:['chain','purple','链接下载',native?'视频直链或 HLS 点播':'在浏览器中打开直链'],
  note:['notes','','记录平台缓存','记下片名、平台和有效期']
 }
 function choice(key){
@@ -221,10 +221,10 @@ function family(){
     `<button class="choice peer" data-act="pair" data-id="${esc(d.id)}"><span class="badge green">${icon('nearby',24)}</span><span><strong>${esc(d.name)}</strong><small>输入配对码</small></span>${icon('right',18)}</button>`).join(''):
     blank('nearby','正在查找…','如果一直未发现，请确认 Mac 已开启共享，并避免使用隔离设备的访客网络。'))
  }
- const available=state.items.filter(f=>!f.issue).length
+ const available=state.items.filter(f=>!f.issue&&f.ext!=='hls').length
  const browse=`<button class="btn ${canHost?'outline':'primary'}" data-act="browse">${icon('search',17)}查找 Mac</button>`
  if(!canHost)return banner('同一 Wi-Fi','从 Mac 带走电影','在 Mac 开启共享，输入配对码后，可以一次选取多部电影下载到本机。',browse)+warning
- return banner('本机可用 · '+available+' 部','共享这台 Mac 的片库','持有配对码的设备可浏览并下载当前全部可用影片。播放进度、旅途片单和平台记录留在本机。',
+ return banner('本机可用 · '+available+' 部','共享这台 Mac 的片库','持有配对码的设备可浏览并下载当前可用的普通视频文件，HLS 离线包除外。播放进度、旅途片单和平台记录留在本机。',
   `<button class="btn primary" data-act="share" ${available?'':'disabled'}>${icon('nearby',19)}开启共享</button>`+browse)+warning+
   (available?'':blank('film','还没有可以共享的影片','先导入电影，或在「我的片库」加入内置样片。','goLibrary','前往片库'))
 }
@@ -276,7 +276,7 @@ function menu(action,id,symbol,label,kind=''){
 }
 function help(){
  modal('离线观影指南',`${native?'':`<p class="helper">浏览器体验版可试播样片和你选取的视频，关闭页面会清空记录。长期离线保存和应用内下载请使用随附的苹果端工程。</p>`}
- <h3>从浏览器或视频 App 添加</h3><p>在网站下载可保存的 MP4 或 MOV 文件，再到「文件」的「下载」文件夹选取。视频 App 如能导出原文件，也可以这样添加。遇到仅限原 App 播放的缓存，可在「平台记录」记下有效期。</p>
+ <h3>从浏览器或视频 App 添加</h3><p>${native?`选择「浏览器搜片」，搜索片名或粘贴播放页，在页面底部点「识别视频」，核对地址后点「保存」。仅支持允许下载的 HTTPS 文件和未加密 HLS 点播。也可从「文件」导入视频。`:`先在网站保存视频，再从「文件」导入。`}视频 App 如能导出原文件，也可以这样添加。遇到仅限原 App 播放的缓存，可在「平台记录」记下有效期。</p>
  <h3>在设备之间传片</h3><p>${nearby?'同一 Wi-Fi 下，可在 Mac 的「家庭片库」开启共享，另一台设备选择「查找 Mac」并输入配对码下载影片。也可以':''}在苹果端影片菜单选择「导出文件」，存到 iCloud 云盘。另一台设备从云盘导入本机副本。各设备的片库、进度和平台记录独立保存。</p>
  <h3>出发前检查</h3><p>点书签加入旅途片单，按旅程长度选片。完成检查后开启飞行模式，重新打开应用并试播几段。内置短片无声，请用自己的电影测试声音。</p>
  <h3>存储和隐私</h3><p>苹果端的离线副本不计入 iCloud 备份。请保留原件，删除应用可能清除副本。搜索词只在你主动搜索后传给所选网站。直链应当能在未登录时直接打开，请勿填写账号或密码。</p>
@@ -284,27 +284,40 @@ function help(){
  <div class="row"><button data-act="play" data-id="sample" class="btn primary">${icon('play',17)}播放内置样片</button></div>`)
 }
 function searchDialog(){
- form('浏览器搜片',`<p>在系统浏览器中查找片源。请按网站提供的下载方式保存文件，再回到映途导入。</p>
- ${field('q','片名或关键词','输入想看的电影', 'search',true,true)}
- <label for="engine">在哪搜索</label><select id="engine" name="engine">
+ const tip=native?'进入播放页后，点底部「识别视频」查看可保存的地址。':'在浏览器中查找片源，保存文件后再回到这里导入。'
+ form('浏览器搜片',`<p>${tip}</p>
+ <label for="f_q">片名或网页地址</label><input type="search" id="f_q" name="q" placeholder="输入片名，或粘贴 https://…" maxlength="8192" autofocus required autocomplete="off">
+ <label for="engine">搜索引擎</label><select id="engine" name="engine">
  <option value="bing">必应 · 官方片源</option><option value="loc">美国国会图书馆 · National Screening Room</option>
  <option value="archive">Internet Archive · 影片馆藏</option></select>
- <p class="helper">请查看片源的使用与下载许可。若只有在线播放页，请使用网站提供的离线功能。</p>`,'在浏览器中搜索',data=>{
-  if(!data.q)return '请填写关键词。'
+ <p class="helper">请按网站许可保存影片。粘贴 HTTPS 网页地址时会直接打开。</p>`,native?'在映途中打开':'在浏览器中打开',data=>{
+  if(!data.q)return '请填写片名或网页地址。'
   const q=encodeURIComponent(data.q)
-  openURL({bing:'https://www.bing.com/search?q='+q+encodeURIComponent(' 电影 官方 下载'),
+  let url
+  if(/^[a-z][a-z\d+.-]*:/i.test(data.q)){
+   if(!linkOK(data.q))return '请输入不含账号密码的 HTTPS 地址。'
+   url=data.q
+  }else{
+   url={bing:'https://www.bing.com/search?q='+q+encodeURIComponent(' 电影 官方 下载'),
     loc:'https://www.loc.gov/collections/national-screening-room/?q='+q,
-    archive:'https://archive.org/search?query='+encodeURIComponent('mediatype:movies AND ('+data.q+')')}[data.engine])
+    archive:'https://archive.org/search?query='+encodeURIComponent('mediatype:movies AND ('+data.q+')')}[data.engine]
+  }
+  if(native)send('web',{url});else openURL(url)
  })
 }
 function downloadDialog(){
- form('链接下载',`<p>${native?'通过 Wi-Fi 或有线网络下载到本机。':'体验版会在浏览器打开地址。保存到「下载」后，回到这里选择文件。'}</p>
- ${field('url','视频文件直链','https://…/movie.mp4','url',true,true)}
- ${native?field('title','片名（选填）','默认使用文件名'):''}
- <p class="helper">只支持无需登录的 HTTPS 文件地址。视频网站播放页、分享页和 M3U8 播放列表无法直接入库。</p>`,native?'开始下载':'打开直链',data=>{
-  if(!linkOK(data.url))return '请填写 HTTPS 文件直链，不要包含账号或密码。'
-  if(/\.(m3u8|mpd|html?|mkv|avi|webm|torrent|zip|ts|m4a)$/i.test(new URL(data.url).pathname))return '需要可直接下载的 MP4、MOV 或 M4V 文件。'
-  if(native)send('download',data);else openURL(data.url)
+ form('链接下载',`<p>${native?'通过 Wi-Fi 或有线网络保存到本机。':'体验版会在浏览器打开地址。下载后回到这里选择文件。'}</p>
+ ${field('url','影片地址','https://…/movie.mp4','url',true,true)}
+ ${native?`<label for="format">链接类型</label><select id="format" name="format"><option value="auto">自动识别 · 视频文件或 M3U8</option><option value="web">播放页 · 在映途中识别视频</option><option value="hls">HLS 点播 · 含无后缀地址</option></select>${field('title','片名（选填）','默认使用文件名')}`:''}
+ <p class="helper">${native?'仅保存获准下载且无需登录的内容。HLS 仅支持未加密点播，离线包无法导出或共享。':'仅支持 HTTPS 地址。影片下载和离线入库请使用苹果端。'}</p>`,native?'继续':'打开直链',data=>{
+  if(!linkOK(data.url))return '请填写 HTTPS 地址，不要包含账号或密码。'
+  const path=new URL(data.url).pathname
+  if(!native){openURL(data.url);return}
+  if(data.format==='web'||(data.format==='auto'&&(/\.html?$/i.test(path)||/\/(?:play|watch|detail)\//i.test(path))&&!/\.(mp4|mov|m4v|m3u8)$/i.test(path))){
+   send('web',{url:data.url});return
+  }
+  if(/\.(mpd|mkv|avi|webm|torrent|zip|ts|m4a)$/i.test(path))return '需要 MP4、MOV、M4V 或未加密的 M3U8 点播地址。'
+  send('download',data)
  })
 }
 function addNote(){
@@ -324,7 +337,7 @@ function filmMenu(f){
  ${menu('trip',f.id,'book',f.trip?'移出旅途片单':'加入旅途片单')}
  ${menu('rename',f.id,'edit','修改片名')}
  ${f.position?menu('reset',f.id,'refresh','重置进度'):''}
- ${native?menu('export',f.id,'export','导出文件'):''}
+ ${native&&f.ext!=='hls'?menu('export',f.id,'export','导出文件'):''}
  ${menu('remove',f.id,'trash',native?'删除本机副本':'从当前页面移除','danger')}`)
 }
 function confirmRemove(id,note){

@@ -61,7 +61,7 @@ final class HomeLibrary {
         guard state.phase == "idle" else { return }
         // A fixed allowlist prevents new imports from silently joining an existing share.
         var files: [String: (SharedMovie, URL)] = [:]
-        for film in films where film.issue.isEmpty && Disk.size(film.url) == film.bytes {
+        for film in films where film.ext != "hls" && film.issue.isEmpty && Disk.size(film.url) == film.bytes {
             let movie = SharedMovie(film)
             if movie.valid { files[movie.id] = (movie, film.url) }
         }

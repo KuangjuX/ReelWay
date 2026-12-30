@@ -31,6 +31,7 @@ private enum Source {
 @MainActor
 final class Shelf: ObservableObject {
     static let shared = Shelf()
+    @Published var browsing: BrowserRequest?
     @Published var importing = false
     @Published var playing: Playback?
     @Published var exporting = false
@@ -57,11 +58,11 @@ final class Shelf: ObservableObject {
             try Disk.prepare()
             for dir in try Disk.directories(Disk.library) {
                 guard var f = try? Disk.read(Film.self, at: dir.appendingPathComponent("info.json")),
-                      dir.lastPathComponent == f.id, Disk.formats.contains(f.ext) else {
+                      dir.lastPathComponent == f.id, (Disk.formats.contains(f.ext) || f.ext == "hls") else {
                     warning = "有影片的目录信息损坏，已保留其文件。"
                     continue
                 }
-                if Disk.size(f.url) != f.bytes { f.issue = "文件缺失或大小变化，请重新导入。" }
+                if !f.available { f.issue = "文件缺失或大小变化，请重新导入。" }
                 films.append(f)
             }
             films.sort { $0.added > $1.added }
@@ -71,7 +72,8 @@ final class Shelf: ObservableObject {
             }
             for dir in try Disk.directories(Disk.pending) {
                 guard let t = try? Disk.read(Ticket.self, at: dir.appendingPathComponent("ready.json")),
-                      dir.lastPathComponent == t.id, Disk.formats.contains(t.ext) else {
+                      dir.lastPathComponent == t.id, (Disk.formats.contains(t.ext) || t.ext == "hls") else {
+                    try? Disk.removePackage(in: dir)
                     try? Disk.fm.removeItem(at: dir)
                     continue
                 }
@@ -79,6 +81,7 @@ final class Shelf: ObservableObject {
             }
         } catch { warning = "本机存储暂时不可用，" + error.localizedDescription }
         Downloads.shared.reconnect()
+        HLSDownloads.shared.reconnect()
         publish()
     }
 
@@ -115,6 +118,7 @@ final class Shelf: ObservableObject {
         setJob(job)
     }
     func fail(_ t: Ticket, _ message: String) {
+        if t.ext == "hls" { try? Disk.removePackage(in: t.dir) }
         try? Disk.fm.removeItem(at: t.dir)
         setJob(Transfer(id: t.id, title: t.title, detail: message, state: "failed"))
         toast(message)
@@ -170,7 +174,10 @@ final class Shelf: ObservableObject {
 
     private func cancel(_ id: String) {
         guard let job = jobs.first(where: { $0.id == id && $0.cancel }) else { return }
-        guard job.remoteID != nil else { Downloads.shared.cancel(id); return }
+        guard job.remoteID != nil else {
+            if !HLSDownloads.shared.cancel(id) { Downloads.shared.cancel(id) }
+            return
+        }
         if let index = queue.firstIndex(where: { $0.0.id == id }) {
             let (ticket, _) = queue.remove(at: index)
             running.remove(id)
@@ -232,18 +239,25 @@ final class Shelf: ObservableObject {
                         DispatchQueue.main.async { Shelf.shared.progress(t, message, v) }
                     }
                     if case .file(let url) = source { return try Disk.importFile(url, ticket: t, progress: update) }
+                    if t.ext == "hls" {
+                        return try Disk.read(StreamReference.self, at: t.dir.appendingPathComponent("stream.json")).digest
+                    }
                     return try Disk.digest(t.url, progress: update)
                 }.value
                 try t.verify(hash)
-                if let old = films.first(where: { $0.digest == hash && $0.issue.isEmpty }) {
+                if let old = films.first(where: { $0.digest == hash && $0.issue.isEmpty && $0.available }) {
+                    if t.ext == "hls" && t.url != old.url { try? Disk.removePackage(in: t.dir) }
                     try? Disk.fm.removeItem(at: t.dir)
-                    setJob(Transfer(id: t.id, title: t.title, detail: "已跳过，与「" + old.title + "」完全相同", progress: 1, state: "done"))
+                    let reason = t.ext == "hls" ? "此链接已保存为「" + old.title + "」" : "已跳过，与「" + old.title + "」完全相同"
+                    setJob(Transfer(id: t.id, title: t.title, detail: reason, progress: 1, state: "done"))
                     publish()
                     return
                 }
                 progress(t, "检查音视频轨道和画面", -1)
                 let report = try await Disk.inspect(t.url, poster: t.dir.appendingPathComponent("still.jpg"))
-                let bytes = Disk.size(t.url)
+                let bytes = try await Task.detached(priority: .utility) {
+                    t.ext == "hls" ? try Disk.packageBytes(t.url) : Disk.size(t.url)
+                }.value
                 guard bytes > 0 else { throw Problem("影片文件不可用。") }
                 let f = Film(id: t.id, title: t.title, ext: t.ext, bytes: bytes,
                              digest: hash, duration: report.duration, audio: report.audio)
@@ -270,7 +284,7 @@ final class Shelf: ObservableObject {
             for candidate in selected {
                 var reason = ""
                 do {
-                    guard candidate.bytes == Disk.size(candidate.url) else { throw Problem("文件不完整") }
+                    guard candidate.available else { throw Problem("文件不完整") }
                     _ = try await Disk.inspect(candidate.url)
                 } catch { reason = error.localizedDescription; failed += 1 }
                 guard let i = films.firstIndex(where: { $0.id == candidate.id }) else { continue }
@@ -289,6 +303,12 @@ final class Shelf: ObservableObject {
         films[i].last = Date().timeIntervalSince1970
         do { try films[i].save() } catch { toast("保存进度失败，" + error.localizedDescription) }
     }
+    func saveFromWeb(_ link: MediaLink, title: String) throws {
+        try Downloads.shared.begin(link.url, title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+                                   hls: link.format == "HLS")
+        send("tab", "jobs")
+    }
+
     func handle(_ payload: [String: Any]) {
         func text(_ key: String) -> String { (payload[key] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines) }
         let action = text("action"), id = text("id")
@@ -307,9 +327,12 @@ final class Shelf: ObservableObject {
             case "pull": try pull(payload["ids"] as? [String] ?? [])
             case "disconnect" where HomeLibrary.available: stopSharing()
             case "import": importing = true
+            case "web":
+                guard let link = secureURL(text("url")) else { throw Problem("请使用有效的 HTTPS 网页地址。") }
+                browsing = BrowserRequest(url: link)
             case "download":
                 guard let link = secureURL(text("url")) else { throw Problem("请输入有效的 HTTPS 直链。") }
-                try Downloads.shared.begin(link, title: text("title"))
+                try Downloads.shared.begin(link, title: text("title"), hls: text("format") == "hls")
                 send("tab", "jobs")
             case "cancel": cancel(id)
             case "clear": jobs.removeAll { $0.state != "busy" }; publish()
@@ -347,12 +370,15 @@ final class Shelf: ObservableObject {
                 var f = films[i]
                 switch action {
                 case "play", "export":
-                    guard Disk.size(f.url) == f.bytes else {
+                    guard f.available else {
                         films[i].issue = "文件缺失或大小异常"
                         publish()
                         throw Problem("请重新导入完整的影片。")
                     }
-                    if action == "export" { export = f; exporting = true; return }
+                    if action == "export" {
+                        guard f.ext != "hls" else { throw Problem("HLS 离线包仅可在本机播放。") }
+                        export = f; exporting = true; return
+                    }
                     let time = f.position >= f.duration - 0.5 ? 0 : f.position
                     playing = Playback(id: f.id, title: f.title, url: f.url, start: time)
                 case "trip":
@@ -362,6 +388,7 @@ final class Shelf: ObservableObject {
                     publish()
                 case "remove":
                     guard !checking, playing?.id != id, !exporting else { throw Problem("操作进行中，稍后再试。") }
+                    if f.ext == "hls" { try Disk.removePackage(in: f.dir) }
                     if Disk.fm.fileExists(atPath: f.dir.path) { try Disk.fm.removeItem(at: f.dir) }
                     films.remove(at: i)
                     publish()

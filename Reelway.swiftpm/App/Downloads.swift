@@ -47,10 +47,16 @@ final class Downloads: NSObject, URLSessionDownloadDelegate, @unchecked Sendable
             }
         }
     }
-    @MainActor func begin(_ url: URL, title: String) throws {
+    @MainActor func begin(_ url: URL, title: String, hls: Bool = false) throws {
         let ext = url.pathExtension.lowercased()
-        guard !["html","htm","m3u8","mpd","mkv","avi","webm","ts","m4a","zip","torrent"].contains(ext)
-        else { throw Problem("需要 MP4 / MOV 文件直链，不支持播放页、分段流或压缩包。") }
+        if hls || ext == "m3u8" {
+            let fallback = url.deletingPathExtension().lastPathComponent
+            let name = title.isEmpty ? (fallback.isEmpty ? "HLS 影片" : fallback) : title
+            HLSDownloads.shared.begin(url, title: String(name.prefix(128)))
+            return
+        }
+        guard !["html","htm","mpd","mkv","avi","webm","ts","m4a","zip","torrent"].contains(ext)
+        else { throw Problem("请提供视频直链或 M3U8 点播地址。网页请用「浏览器搜片」打开。") }
         let fallback = Disk.formats.contains(ext) ? (url.deletingPathExtension().lastPathComponent.removingPercentEncoding ?? "") : ""
         let name = title.isEmpty ? (fallback.isEmpty ? "网络影片" : fallback) : title
         let ticket = Ticket(id: UUID().uuidString, title: String(name.prefix(128)),
@@ -79,7 +85,7 @@ final class Downloads: NSObject, URLSessionDownloadDelegate, @unchecked Sendable
         }
         let mime = response.mimeType?.lowercased() ?? ""
         if mime.hasPrefix("text/") || mime.contains("html") || mime.contains("json") || mime.contains("mpegurl") {
-            throw Problem("链接指向网页或播放列表。请在浏览器下载原文件后导入。")
+            throw Problem("链接指向网页或播放列表。请用「浏览器搜片」打开网页，或指定 HLS 下载。")
         }
     }
     func urlSession(_ session: URLSession, downloadTask task: URLSessionDownloadTask,

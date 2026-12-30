@@ -4,6 +4,18 @@
  classes = {};
  objectVersion = 56;
  objects = {
+  F3093904DC104DF09FD3D350 = {
+   isa = PBXFileReference;
+   lastKnownFileType = sourcecode.swift;
+   path = "Reelway.swiftpm/App/HLS.swift";
+   sourceTree = SOURCE_ROOT;
+  };
+  B582CB60FFA440BFA014B0E6 = {
+   isa = PBXFileReference;
+   lastKnownFileType = sourcecode.swift;
+   path = "Reelway.swiftpm/App/Browser.swift";
+   sourceTree = SOURCE_ROOT;
+  };
   6F7FF2B6D2CD2A11770C0C95 = {
    isa = PBXFileReference;
    lastKnownFileType = text.plist.xml;
@@ -157,6 +169,14 @@
    isa = PBXBuildFile;
    fileRef = 36D02EC7B3C9D05CEE1622DF;
   };
+  FF9F821A83CE4FD8BD28A4E4 = {
+   isa = PBXBuildFile;
+   fileRef = B582CB60FFA440BFA014B0E6;
+  };
+  3D69025D8B124D7FBD09EA57 = {
+   isa = PBXBuildFile;
+   fileRef = F3093904DC104DF09FD3D350;
+  };
   6834516291FEFD9CBDF2EAF1 = {
    isa = PBXBuildFile;
    fileRef = 550637E664A7B9A4C80E352F;
@@ -165,6 +185,8 @@
    isa = PBXSourcesBuildPhase;
    buildActionMask = 2147483647;
    files = (
+    FF9F821A83CE4FD8BD28A4E4,
+    3D69025D8B124D7FBD09EA57,
     6834516291FEFD9CBDF2EAF1,
     E48492D36C6D69AC902B1B27,
     56A8855408A38F39D1168C6F,
@@ -240,8 +262,8 @@
     INFOPLIST_KEY_CFBundleDisplayName = "映途";
     INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
     CODE_SIGN_STYLE = Automatic;
-    CURRENT_PROJECT_VERSION = "2";
-    MARKETING_VERSION = "1.1";
+    CURRENT_PROJECT_VERSION = "3";
+    MARKETING_VERSION = "1.2";
     SWIFT_EMIT_LOC_STRINGS = NO;
     INFOPLIST_KEY_CFBundleDevelopmentRegion = zh_CN;
     LD_RUNPATH_SEARCH_PATHS = (
@@ -272,8 +294,8 @@
     INFOPLIST_KEY_CFBundleDisplayName = "映途";
     INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
     CODE_SIGN_STYLE = Automatic;
-    CURRENT_PROJECT_VERSION = "2";
-    MARKETING_VERSION = "1.1";
+    CURRENT_PROJECT_VERSION = "3";
+    MARKETING_VERSION = "1.2";
     SWIFT_EMIT_LOC_STRINGS = NO;
     INFOPLIST_KEY_CFBundleDevelopmentRegion = zh_CN;
     LD_RUNPATH_SEARCH_PATHS = (
@@ -337,6 +359,14 @@
    isa = PBXBuildFile;
    fileRef = 36D02EC7B3C9D05CEE1622DF;
   };
+  7DC900AC706D4DB4B254A286 = {
+   isa = PBXBuildFile;
+   fileRef = B582CB60FFA440BFA014B0E6;
+  };
+  A2CE7B48137A471797D6733C = {
+   isa = PBXBuildFile;
+   fileRef = F3093904DC104DF09FD3D350;
+  };
   148EB19A90DD72216477BBBD = {
    isa = PBXBuildFile;
    fileRef = 550637E664A7B9A4C80E352F;
@@ -345,6 +375,8 @@
    isa = PBXSourcesBuildPhase;
    buildActionMask = 2147483647;
    files = (
+    7DC900AC706D4DB4B254A286,
+    A2CE7B48137A471797D6733C,
     148EB19A90DD72216477BBBD,
     9131C9D3C04828F1BDD703D2,
     0420878FD48A75E10D9696F3,
@@ -420,8 +452,8 @@
     INFOPLIST_KEY_CFBundleDisplayName = "映途";
     INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
     CODE_SIGN_STYLE = Automatic;
-    CURRENT_PROJECT_VERSION = "2";
-    MARKETING_VERSION = "1.1";
+    CURRENT_PROJECT_VERSION = "3";
+    MARKETING_VERSION = "1.2";
     SWIFT_EMIT_LOC_STRINGS = NO;
     INFOPLIST_KEY_CFBundleDevelopmentRegion = zh_CN;
     LD_RUNPATH_SEARCH_PATHS = (
@@ -451,8 +483,8 @@
     INFOPLIST_KEY_CFBundleDisplayName = "映途";
     INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
     CODE_SIGN_STYLE = Automatic;
-    CURRENT_PROJECT_VERSION = "2";
-    MARKETING_VERSION = "1.1";
+    CURRENT_PROJECT_VERSION = "3";
+    MARKETING_VERSION = "1.2";
     SWIFT_EMIT_LOC_STRINGS = NO;
     INFOPLIST_KEY_CFBundleDevelopmentRegion = zh_CN;
     LD_RUNPATH_SEARCH_PATHS = (
@@ -508,6 +540,8 @@
    isa = PBXGroup;
    name = App;
    children = (
+    B582CB60FFA440BFA014B0E6,
+    F3093904DC104DF09FD3D350,
     550637E664A7B9A4C80E352F,
     36D02EC7B3C9D05CEE1622DF,
     B1240CC55927087A01468749,

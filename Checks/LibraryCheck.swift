@@ -83,6 +83,69 @@ struct LibraryCheck {
         try await waitFor("state.items[0].title === '从 Mac 接收' && !state.items[0].trip && !state.items[0].position")
         Shelf.shared.stopSharing()
         try await waitFor("nearby.phase === 'idle' && nearby.movies.length === 0")
+        let browser = MovieBrowser()
+        browser.page.setFrameSize(NSSize(width: 820, height: 940))
+        browser.page.loadHTMLString("""
+        <title>本地浏览器样例</title>
+        <video preload="none" src=""><source src=""></video>
+        <a href="" download>空地址</a>
+        <video preload="none"><source src="/one.mp4" type="video/mp4"></video>
+        <a href="/one.mp4">重复链接</a>
+        <a href="https://cdn.example.org/v/master.m3u8?test=1">点播</a>
+        <video controlslist="nodownload" preload="none" src="/hidden.mp4"></video>
+        <a href="/hidden.mp4">不允许下载</a>
+        <a href="http://example.org/m.mov">非 HTTPS</a>
+        <a href="javascript:alert(1)">非影片</a>
+        """, baseURL: URL(string: "https://example.org/library/"))
+        for _ in 0..<60 where browser.links.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        guard browser.links.map(\.format) == ["MP4", "HLS"],
+              browser.links.first?.url.absoluteString == "https://example.org/one.mp4",
+              (try await browser.page.evaluateJavaScript("!!window.webkit?.messageHandlers?.reelway") as? Bool) == false
+        else { throw Problem("浏览器媒体识别或消息隔离失败。") }
+        try await browser.page.evaluateJavaScript("document.body.insertAdjacentHTML('beforeend','<a href=/extra.mov>更多</a>')")
+        await browser.scan()
+        guard browser.links.last?.format == "MOV" else { throw Problem("动态更新后未识别 MOV。") }
+        let base = URL(string: "https://example.org/hls/master.m3u8")!
+        let variants = try HLSPlaylist.children("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=500000\nlow.m3u8", base: base)
+        guard variants.map(\.absoluteString) == ["https://example.org/hls/low.m3u8"] else {
+            throw Problem("清晰度列表解析失败。")
+        }
+        for invalid in ["<html>login</html>", "#EXTM3U\n#EXTINF:2,\na.ts",
+                        "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"secret\"\n#EXTINF:2,\na.ts\n#EXT-X-ENDLIST",
+                        "#EXTM3U\n#EXTINF:2,\nfile:///a.ts\n#EXT-X-ENDLIST"] {
+            guard (try? HLSPlaylist.children(invalid, base: base)) == nil else { throw Problem("错误接受了无效 HLS。") }
+        }
+        print("通过：独立网页、动态视频、去重、下载限制、HLS 点播与加密内容拒绝。")
+        if let arg = ProcessInfo.processInfo.environment["REELWAY_TEST_PLAYLIST"], let url = URL(string: arg),
+           url.host == "127.0.0.1" {
+            try Downloads.shared.begin(url, title: "HLS 样片")
+            try await waitFor("state.jobs[0].title === 'HLS 样片' && state.jobs[0].state !== 'busy'")
+            let detail = try await page.evaluateJavaScript("state.jobs[0].detail")
+            try await waitFor("state.items.some(f=>f.ext==='hls') || state.jobs[0].state==='failed'")
+            let downloaded = try Disk.directories(Disk.library).compactMap {
+                try? Disk.read(Film.self, at: $0.appendingPathComponent("info.json"))
+            }.first { $0.ext == "hls" }
+            guard let downloaded else { throw Problem("HLS 入库失败 " + String(describing: detail)) }
+            let package = downloaded.url
+            defer { if package.pathExtension == "movpkg" { try? Disk.fm.removeItem(at: package) } }
+            guard downloaded.available, downloaded.bytes > 0, abs(downloaded.duration - 24) < 1,
+                  downloaded.audio, Disk.size(downloaded.image) > 0 else { throw Problem("离线包或音视频检查失败。") }
+            let switchOff = url.deletingLastPathComponent().appendingPathComponent("offline")
+            let (_, response) = try await URLSession.shared.data(from: switchOff)
+            guard (response as? HTTPURLResponse)?.statusCode == 204 else { throw Problem("关闭样片服务器失败。") }
+            let report = try await Disk.inspect(package)
+            guard report.audio && abs(report.duration - 24) < 1 else { throw Problem("断网复检失败。") }
+            Shelf.shared.remember(downloaded.id, position: 4.5)
+            let again = Shelf()
+            again.start()
+            again.handle(["action":"play", "id":downloaded.id])
+            guard again.playing?.url == package, again.playing?.start == 4.5 else {
+                throw Problem("HLS 重开后未恢复。")
+            }
+            Shelf.shared.handle(["action":"remove", "id":downloaded.id])
+            guard !Disk.fm.fileExists(atPath: package.path) else { throw Problem("HLS 删除后仍占用空间。") }
+            print("通过：HLS 下载、离线包校验、封面、音轨、重新打开与删除。")
+        }
         guard try Disk.directories(Disk.pending).isEmpty else { throw Problem("传输后存在暂存文件。") }
     }
 }

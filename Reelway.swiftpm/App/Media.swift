@@ -2,6 +2,7 @@ import Foundation
 import AVFoundation
 import CryptoKit
 import ImageIO
+import CoreImage
 import UniformTypeIdentifiers
 
 struct Problem: LocalizedError {
@@ -26,7 +27,8 @@ struct Film: Codable, Identifiable {
     var issue = ""
 
     var dir: URL { Disk.library.appendingPathComponent(id, isDirectory: true) }
-    var url: URL { dir.appendingPathComponent("film." + ext) }
+    var url: URL { Disk.mediaURL(in: dir, ext: ext) }
+    var available: Bool { ext == "hls" ? Disk.offline(url) : Disk.size(url) == bytes }
     var image: URL { dir.appendingPathComponent("still.jpg") }
 
     func save(in directory: URL? = nil) throws {
@@ -48,7 +50,7 @@ struct Ticket: Codable {
     let ext: String
     var expectedDigest: String? = nil
     var dir: URL { Disk.pending.appendingPathComponent(id, isDirectory: true) }
-    var url: URL { dir.appendingPathComponent("film." + ext) }
+    var url: URL { Disk.mediaURL(in: dir, ext: ext) }
     var receipt: URL { dir.appendingPathComponent("ready.json") }
 
     func verify(_ digest: String) throws {
@@ -80,6 +82,34 @@ enum Disk {
     static let pending = root.appendingPathComponent("Pending", isDirectory: true)
     static let notes = root.appendingPathComponent("Reminders.json")
     static let formats: Set<String> = ["mov", "mp4", "m4v"]
+
+    // AVFoundation owns the package location. Only the relative reference travels
+    // with the entry when Pending/<id> is promoted to Library/<id>.
+    static func mediaURL(in dir: URL, ext: String) -> URL {
+        if ext == "hls", let ref = try? read(StreamReference.self, at: dir.appendingPathComponent("stream.json")),
+           let url = ref.url { return url }
+        return dir.appendingPathComponent("film." + ext)
+    }
+
+    static func offline(_ url: URL) -> Bool {
+        url.pathExtension == "movpkg" && fm.fileExists(atPath: url.path) &&
+            asset(url).assetCache?.isPlayableOffline == true
+    }
+
+    static func removePackage(in dir: URL) throws {
+        let url = mediaURL(in: dir, ext: "hls")
+        if url.pathExtension == "movpkg" && fm.fileExists(atPath: url.path) { try fm.removeItem(at: url) }
+    }
+
+    static func packageBytes(_ url: URL) throws -> Int64 {
+        guard let files = fm.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) else {
+            throw Problem("无法读取 HLS 离线包。")
+        }
+        var bytes: Int64 = 0
+        for case let file as URL in files { bytes += max(0, size(file)) }
+        guard bytes > 0 else { throw Problem("HLS 离线包为空。") }
+        return bytes
+    }
 
     static func prepare() throws {
         for var directory in [library, pending] {
@@ -115,7 +145,10 @@ enum Disk {
         }
     }
     static func asset(_ url: URL) -> AVURLAsset {
-        AVURLAsset(url: url, options: [
+        if url.pathExtension == "movpkg" {
+            return AVURLAsset(url: url, options: [AVURLAssetAllowsCellularAccessKey: false])
+        }
+        return AVURLAsset(url: url, options: [
             AVURLAssetReferenceRestrictionsKey: NSNumber(value: AVAssetReferenceRestrictions.forbidAll.rawValue)
         ])
     }
@@ -183,6 +216,11 @@ enum Disk {
         guard playable, !protected, time.seconds.isFinite, time.seconds > 0 else {
             throw Problem("系统无法离线播放此文件，请检查编码或内容保护。")
         }
+        if url.pathExtension == "movpkg" {
+            guard movie.assetCache?.isPlayableOffline == true else { throw Problem("HLS 未完整保存，请重新下载。") }
+            let audio = try await inspectStream(movie, poster: poster)
+            return (time.seconds, audio)
+        }
         guard let track = try await movie.loadTracks(withMediaType: .video).first,
               try await track.load(.isDecodable) else { throw Problem("没有可解码的视频轨道。") }
         let tracks = try await movie.loadTracks(withMediaType: .audio)
@@ -195,11 +233,74 @@ enum Disk {
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 880, height: 540)
         let frame = try await generator.image(at: CMTime(seconds: min(time.seconds * 0.17, 147), preferredTimescale: 600))
+        writePoster(frame.image, to: poster)
+        return (time.seconds, audio)
+    }
+
+    // Offline HLS often has no AVAsset tracks or I-frame playlist. Check a
+    // rendered frame and the actual selection instead of relying on track metadata.
+    @MainActor
+    private static func inspectStream(_ movie: AVURLAsset, poster: URL?) async throws -> Bool {
+        let item = AVPlayerItem(asset: movie)
+        let output = AVPlayerItemVideoOutput(pixelBufferAttributes: nil)
+        item.add(output)
+        let player = AVPlayer(playerItem: item)
+        player.isMuted = true
+        player.play()
+        defer { player.pause(); player.replaceCurrentItem(with: nil) }
+        let deadline = ContinuousClock.now + .seconds(12)
+        while ContinuousClock.now < deadline {
+            try Task.checkCancellation()
+            if item.status == .failed { throw item.error ?? Problem("无法播放 HLS 离线包。") }
+            if item.status == .readyToPlay,
+               let buffer = output.copyPixelBuffer(forItemTime: item.currentTime(), itemTimeForDisplay: nil) {
+                if let poster {
+                    let frame = CIImage(cvPixelBuffer: buffer)
+                    let scale = min(1, 880 / frame.extent.width, 540 / frame.extent.height)
+                    let small = frame.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+                    if let image = CIContext().createCGImage(small, from: small.extent) {
+                        writePoster(image, to: poster)
+                    }
+                }
+                return item.tracks.contains { $0.isEnabled && $0.assetTrack?.mediaType == .audio }
+            }
+            try await Task.sleep(for: .milliseconds(60))
+        }
+        throw Problem("HLS 离线包未能解码出视频画面。")
+    }
+
+    private static func writePoster(_ image: CGImage, to poster: URL?) {
         if let poster, let encoder = CGImageDestinationCreateWithURL(poster as CFURL, UTType.jpeg.identifier as CFString, 1, nil) {
-            CGImageDestinationAddImage(encoder, frame.image, [kCGImageDestinationLossyCompressionQuality: 0.77] as CFDictionary)
+            CGImageDestinationAddImage(encoder, image, [kCGImageDestinationLossyCompressionQuality: 0.77] as CFDictionary)
             _ = CGImageDestinationFinalize(encoder)
         }
-        return (time.seconds, audio)
+    }
+}
+
+// Keep paths out of library snapshots, and tolerate a changed iOS container UUID.
+struct StreamReference: Codable {
+    let relativePath: String
+    let digest: String
+
+    init(location: URL, source: URL) throws {
+        let home = URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().path + "/"
+        let raw = location.path
+        let clean = raw.hasPrefix("/.nofollow/") ? String(raw.dropFirst("/.nofollow".count)) : raw
+        let path = URL(fileURLWithPath: clean).resolvingSymlinksInPath().path
+        guard location.isFileURL, path.hasPrefix(home) else { throw Problem("系统返回了无法访问的离线包路径。") }
+        relativePath = String(path.dropFirst(home.count))
+        digest = SHA256.hash(data: Data(source.absoluteString.utf8)).map { String(format: "%02x", $0) }.joined()
+        guard url != nil else { throw Problem("系统返回了无效的离线包。") }
+    }
+
+    var url: URL? {
+        let parts = relativePath.components(separatedBy: "/")
+        guard parts.first == "Library", parts.count >= 3, relativePath.hasSuffix(".movpkg"),
+              !parts.contains(where: { ["", ".", ".."].contains($0) }) else { return nil }
+        let home = URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath()
+        let result = home.appendingPathComponent(relativePath, isDirectory: true)
+        guard result.resolvingSymlinksInPath().path == result.path else { return nil }
+        return result
     }
 }
 

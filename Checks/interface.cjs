@@ -59,10 +59,10 @@ test('progress, safe text display, search, rename, explicit removal',t=>{
  w.receive('tab','jobs');assert.match(q('#screen').textContent,/55%/)
  act('cancel');assert.deepEqual(out.at(-1),{action:'cancel',id:'j'})
 })
-test('HTTPS downloads reject credentials, playlists and plain HTTP',t=>{
+test('HTTPS downloads reject credentials, unsupported formats and plain HTTP',t=>{
  const {act,out,set,submit,q}=surface(t,true)
  act('download')
- for(const url of ['http://example.org/a.mp4','https://u:p@example.org/movie','https://example.org/t.m3u8?q=1','https://example.org/b.html','file:///etc/test.mp4']){
+ for(const url of ['http://example.org/a.mp4','https://u:p@example.org/movie','https://example.org/t.mpd?q=1','https://example.org/b.zip','file:///etc/test.mp4']){
     set('#f_url',url);submit();assert(q('dialog').open);assert.equal(out.length,1)
  }
  set('#f_url','https://example.org/秋天.mp4?k=42');submit()
@@ -168,4 +168,34 @@ test('home selection skips existing and busy movies, persists across filtering a
  assert.deepEqual(JSON.parse(JSON.stringify(out.at(-1))),{action:'pull',ids:['c','d']})
  act('disconnect');assert(q('dialog').open)
  act('stopConfirmed');assert.deepEqual(out.at(-1),{action:'disconnect'})
+})
+
+test('native search opens isolated browser without sending pasted URLs to search',t=>{
+ const {act,set,submit,q,out,external}=surface(t,true)
+ act('browser')
+ set('#f_q','https://user:pass@example.org/watch');submit();assert(q('dialog').open)
+ set('#f_q','https://example.org/play/5?token=a&b=1');submit()
+ assert.deepEqual(out.at(-1),{action:'web',url:'https://example.org/play/5?token=a&b=1'})
+ act('browser');set('#f_q','山与海');submit()
+ const event=out.at(-1)
+ assert.equal(event.action,'web');assert.match(new URL(event.url).searchParams.get('q'),/山与海/)
+ assert.deepEqual(external,[])
+})
+test('link dialog routes playback pages to the browser, M3U8 and explicit HLS to the downloader',t=>{
+ const {act,set,submit,out}=surface(t,true)
+ for(const url of ['https://example.org/vod/play/123/1/2','https://example.org/item.html']){
+  act('download');set('#f_url',url);submit();assert.deepEqual(out.at(-1),{action:'web',url})
+ }
+ act('download');set('#f_url','https://example.org/v/movie.m3u8?k=1');submit()
+ assert.equal(out.at(-1).action,'download')
+ act('download');set('#f_url','https://example.org/resource');set('#format','hls');submit()
+ assert.equal(out.at(-1).format,'hls')
+})
+test('HLS packages can be watched and bookmarked but are excluded from export and sharing',t=>{
+ const {w,act,q,press}=surface(t,true)
+ w.receive('state',{...base,items:[film('h',60,3,{ext:'hls'})]})
+ w.receive('nearby',{...nearby,canHost:true})
+ act('menu');assert.equal(q('[data-act=export]'),null)
+ assert(q('dialog [data-act=trip]'));assert(q('dialog [data-act=play]'))
+ act('close');press('[data-id=nearby]');assert(q('[data-act=share]').disabled)
 })
