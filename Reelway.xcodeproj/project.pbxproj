@@ -1,0 +1,533 @@
+// !$*UTF8*$!
+{
+ archiveVersion = 1;
+ classes = {};
+ objectVersion = 56;
+ objects = {
+  B1240CC55927087A01468749 = {
+   isa = PBXFileReference;
+   lastKnownFileType = sourcecode.swift;
+   path = "Reelway.swiftpm/App/Downloads.swift";
+   sourceTree = SOURCE_ROOT;
+  };
+  7B5ECC2443D061C850C29EC1 = {
+   isa = PBXFileReference;
+   lastKnownFileType = sourcecode.swift;
+   path = "Reelway.swiftpm/App/Media.swift";
+   sourceTree = SOURCE_ROOT;
+  };
+  B183378059C97349F85AFA6F = {
+   isa = PBXFileReference;
+   lastKnownFileType = sourcecode.swift;
+   path = "Reelway.swiftpm/App/Reelway.swift";
+   sourceTree = SOURCE_ROOT;
+  };
+  79F552468B994377C1E3B62F = {
+   isa = PBXFileReference;
+   lastKnownFileType = sourcecode.swift;
+   path = "Reelway.swiftpm/App/Shelf.swift";
+   sourceTree = SOURCE_ROOT;
+  };
+  BF423BC44E8F2CD93AB6231F = {
+   isa = PBXFileReference;
+   lastKnownFileType = image.jpeg;
+   path = "Reelway.swiftpm/Resources/Alpine.jpg";
+   sourceTree = SOURCE_ROOT;
+  };
+  CFEDB00994FBF497D91E486F = {
+   isa = PBXFileReference;
+   lastKnownFileType = video.mp4;
+   path = "Reelway.swiftpm/Resources/Crossing.mp4";
+   sourceTree = SOURCE_ROOT;
+  };
+  C242536B5708BB6674868264 = {
+   isa = PBXFileReference;
+   lastKnownFileType = text.xml;
+   path = "Reelway.swiftpm/Resources/PrivacyInfo.xcprivacy";
+   sourceTree = SOURCE_ROOT;
+  };
+  06B7C66C8043B04D6558EFCB = {
+   isa = PBXFileReference;
+   lastKnownFileType = text.css;
+   path = "Reelway.swiftpm/Resources/Reelway.css";
+   sourceTree = SOURCE_ROOT;
+  };
+  BEB66BBA5D5375B4E5D68480 = {
+   isa = PBXFileReference;
+   lastKnownFileType = text.html;
+   path = "Reelway.swiftpm/Resources/Reelway.html";
+   sourceTree = SOURCE_ROOT;
+  };
+  E7F1F87FFC6C2528CCF02B63 = {
+   isa = PBXFileReference;
+   lastKnownFileType = sourcecode.javascript;
+   path = "Reelway.swiftpm/Resources/Reelway.js";
+   sourceTree = SOURCE_ROOT;
+  };
+  795A02A63DC9C1E86758E98F = {
+   isa = PBXFileReference;
+   lastKnownFileType = folder.assetcatalog;
+   path = Assets.xcassets;
+   sourceTree = SOURCE_ROOT;
+  };
+  91EE9CBCC662AA7A3629D350 = {
+   isa = PBXFileReference;
+   lastKnownFileType = text.plist.entitlements;
+   path = Mac.entitlements;
+   sourceTree = SOURCE_ROOT;
+  };
+  125A3D6B667DE7F381702F39 = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    SWIFT_VERSION = "5.0";
+    CLANG_ENABLE_OBJC_ARC = YES;
+    CLANG_ENABLE_MODULES = YES;
+    ENABLE_USER_SCRIPT_SANDBOXING = YES;
+    ALWAYS_SEARCH_USER_PATHS = NO;
+    SWIFT_STRICT_CONCURRENCY = minimal;
+    DEBUG_INFORMATION_FORMAT = dwarf;
+    SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+    ONLY_ACTIVE_ARCH = YES;
+    ENABLE_TESTABILITY = YES;
+   };
+   name = Debug;
+  };
+  65A7B75482858BB4DEF53B82 = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    SWIFT_VERSION = "5.0";
+    CLANG_ENABLE_OBJC_ARC = YES;
+    CLANG_ENABLE_MODULES = YES;
+    ENABLE_USER_SCRIPT_SANDBOXING = YES;
+    ALWAYS_SEARCH_USER_PATHS = NO;
+    SWIFT_STRICT_CONCURRENCY = minimal;
+    DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+    SWIFT_OPTIMIZATION_LEVEL = "-O";
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)";
+    ONLY_ACTIVE_ARCH = NO;
+    ENABLE_TESTABILITY = NO;
+   };
+   name = Release;
+  };
+  BBEE062B39DE09A624259691 = {
+   isa = XCConfigurationList;
+   buildConfigurations = (
+    125A3D6B667DE7F381702F39,
+    65A7B75482858BB4DEF53B82
+   );
+   defaultConfigurationIsVisible = 0;
+   defaultConfigurationName = Release;
+  };
+  56A8855408A38F39D1168C6F = {
+   isa = PBXBuildFile;
+   fileRef = B1240CC55927087A01468749;
+  };
+  A58DB5CEB6BA0A054761AA22 = {
+   isa = PBXBuildFile;
+   fileRef = 7B5ECC2443D061C850C29EC1;
+  };
+  28C9CEF05A9719550DAC3707 = {
+   isa = PBXBuildFile;
+   fileRef = B183378059C97349F85AFA6F;
+  };
+  15416B6A997A8028F6D9EE93 = {
+   isa = PBXBuildFile;
+   fileRef = 79F552468B994377C1E3B62F;
+  };
+  D5B9ABBCC2038016EBF991E9 = {
+   isa = PBXSourcesBuildPhase;
+   buildActionMask = 2147483647;
+   files = (
+    56A8855408A38F39D1168C6F,
+    A58DB5CEB6BA0A054761AA22,
+    28C9CEF05A9719550DAC3707,
+    15416B6A997A8028F6D9EE93
+   );
+   runOnlyForDeploymentPostprocessing = 0;
+  };
+  03E3893C4E99522618085D31 = {
+   isa = PBXFrameworksBuildPhase;
+   buildActionMask = 2147483647;
+   files = ();
+   runOnlyForDeploymentPostprocessing = 0;
+  };
+  4FC5E6034A526450B6F83B21 = {
+   isa = PBXBuildFile;
+   fileRef = BF423BC44E8F2CD93AB6231F;
+  };
+  8C5618FCB14844F1F78A667F = {
+   isa = PBXBuildFile;
+   fileRef = CFEDB00994FBF497D91E486F;
+  };
+  060ABDD750CC384F71D43008 = {
+   isa = PBXBuildFile;
+   fileRef = C242536B5708BB6674868264;
+  };
+  6E7248B28A15C57B3F550488 = {
+   isa = PBXBuildFile;
+   fileRef = 06B7C66C8043B04D6558EFCB;
+  };
+  6F37A7074EBD1ABACB972078 = {
+   isa = PBXBuildFile;
+   fileRef = BEB66BBA5D5375B4E5D68480;
+  };
+  4E44A35B780125F997CD19AA = {
+   isa = PBXBuildFile;
+   fileRef = E7F1F87FFC6C2528CCF02B63;
+  };
+  D5E573CCB7F9E421D2EB5989 = {
+   isa = PBXBuildFile;
+   fileRef = 795A02A63DC9C1E86758E98F;
+  };
+  FF29B8B27CA44E0FE76D3DDE = {
+   isa = PBXResourcesBuildPhase;
+   buildActionMask = 2147483647;
+   files = (
+    4FC5E6034A526450B6F83B21,
+    8C5618FCB14844F1F78A667F,
+    060ABDD750CC384F71D43008,
+    6E7248B28A15C57B3F550488,
+    6F37A7074EBD1ABACB972078,
+    4E44A35B780125F997CD19AA,
+    D5E573CCB7F9E421D2EB5989
+   );
+   runOnlyForDeploymentPostprocessing = 0;
+  };
+  B66F82B4B0F5C7972B41EAE1 = {
+   isa = PBXFileReference;
+   explicitFileType = wrapper.application;
+   includeInIndex = 0;
+   path = Reelway.app;
+   sourceTree = BUILT_PRODUCTS_DIR;
+  };
+  9F0FFCC458FAAF14DFA031B7 = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    PRODUCT_NAME = "$(TARGET_NAME)";
+    PRODUCT_BUNDLE_IDENTIFIER = app.reelway.personal;
+    ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+    GENERATE_INFOPLIST_FILE = YES;
+    INFOPLIST_KEY_CFBundleDisplayName = "映途";
+    INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
+    CODE_SIGN_STYLE = Automatic;
+    CURRENT_PROJECT_VERSION = "1";
+    MARKETING_VERSION = "1.0";
+    SWIFT_EMIT_LOC_STRINGS = NO;
+    INFOPLIST_KEY_CFBundleDevelopmentRegion = zh_CN;
+    LD_RUNPATH_SEARCH_PATHS = (
+     "$(inherited)",
+     "@executable_path/Frameworks"
+    );
+    SDKROOT = iphoneos;
+    SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+    TARGETED_DEVICE_FAMILY = "1,2";
+    IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+    SUPPORTS_MACCATALYST = NO;
+    INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+    INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+    INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown";
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+   };
+   name = Debug;
+  };
+  F2B4A168723363BB27264B39 = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    PRODUCT_NAME = "$(TARGET_NAME)";
+    PRODUCT_BUNDLE_IDENTIFIER = app.reelway.personal;
+    ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+    GENERATE_INFOPLIST_FILE = YES;
+    INFOPLIST_KEY_CFBundleDisplayName = "映途";
+    INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
+    CODE_SIGN_STYLE = Automatic;
+    CURRENT_PROJECT_VERSION = "1";
+    MARKETING_VERSION = "1.0";
+    SWIFT_EMIT_LOC_STRINGS = NO;
+    INFOPLIST_KEY_CFBundleDevelopmentRegion = zh_CN;
+    LD_RUNPATH_SEARCH_PATHS = (
+     "$(inherited)",
+     "@executable_path/Frameworks"
+    );
+    SDKROOT = iphoneos;
+    SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+    TARGETED_DEVICE_FAMILY = "1,2";
+    IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+    SUPPORTS_MACCATALYST = NO;
+    INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+    INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+    INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown";
+    INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+   };
+   name = Release;
+  };
+  D02F532A0FFB9C29E601845E = {
+   isa = XCConfigurationList;
+   buildConfigurations = (
+    9F0FFCC458FAAF14DFA031B7,
+    F2B4A168723363BB27264B39
+   );
+   defaultConfigurationIsVisible = 0;
+   defaultConfigurationName = Release;
+  };
+  BCC25EFE582453678A84CE30 = {
+   isa = PBXNativeTarget;
+   name = Reelway;
+   buildPhases = (
+    D5B9ABBCC2038016EBF991E9,
+    03E3893C4E99522618085D31,
+    FF29B8B27CA44E0FE76D3DDE
+   );
+   buildRules = ();
+   dependencies = ();
+   buildConfigurationList = D02F532A0FFB9C29E601845E;
+   productName = Reelway;
+   productReference = B66F82B4B0F5C7972B41EAE1;
+   productType = "com.apple.product-type.application";
+  };
+  0420878FD48A75E10D9696F3 = {
+   isa = PBXBuildFile;
+   fileRef = B1240CC55927087A01468749;
+  };
+  FA71570344C88579733C0F13 = {
+   isa = PBXBuildFile;
+   fileRef = 7B5ECC2443D061C850C29EC1;
+  };
+  E71C730E1F62C8D369E95217 = {
+   isa = PBXBuildFile;
+   fileRef = B183378059C97349F85AFA6F;
+  };
+  89B8FCEB10E2988069A4203C = {
+   isa = PBXBuildFile;
+   fileRef = 79F552468B994377C1E3B62F;
+  };
+  C176D24BC1BFFA8F4791505C = {
+   isa = PBXSourcesBuildPhase;
+   buildActionMask = 2147483647;
+   files = (
+    0420878FD48A75E10D9696F3,
+    FA71570344C88579733C0F13,
+    E71C730E1F62C8D369E95217,
+    89B8FCEB10E2988069A4203C
+   );
+   runOnlyForDeploymentPostprocessing = 0;
+  };
+  BF54108CBB3F3DC8D6CAB0EB = {
+   isa = PBXFrameworksBuildPhase;
+   buildActionMask = 2147483647;
+   files = ();
+   runOnlyForDeploymentPostprocessing = 0;
+  };
+  571DF24EFB6E674D6D5D4A13 = {
+   isa = PBXBuildFile;
+   fileRef = BF423BC44E8F2CD93AB6231F;
+  };
+  879F5FBAF00AC042B1FDF21D = {
+   isa = PBXBuildFile;
+   fileRef = CFEDB00994FBF497D91E486F;
+  };
+  C6FD9B704C46B86829A0CFB5 = {
+   isa = PBXBuildFile;
+   fileRef = C242536B5708BB6674868264;
+  };
+  A0B91D0C051D577E0885AB17 = {
+   isa = PBXBuildFile;
+   fileRef = 06B7C66C8043B04D6558EFCB;
+  };
+  1EDD9656864C7909A3F1AF19 = {
+   isa = PBXBuildFile;
+   fileRef = BEB66BBA5D5375B4E5D68480;
+  };
+  342422B1441E78F701B94D18 = {
+   isa = PBXBuildFile;
+   fileRef = E7F1F87FFC6C2528CCF02B63;
+  };
+  FCDE5B07CFB74306DD4CAC3E = {
+   isa = PBXBuildFile;
+   fileRef = 795A02A63DC9C1E86758E98F;
+  };
+  8D8BC3FEF5FDAF4FEDBF0E20 = {
+   isa = PBXResourcesBuildPhase;
+   buildActionMask = 2147483647;
+   files = (
+    571DF24EFB6E674D6D5D4A13,
+    879F5FBAF00AC042B1FDF21D,
+    C6FD9B704C46B86829A0CFB5,
+    A0B91D0C051D577E0885AB17,
+    1EDD9656864C7909A3F1AF19,
+    342422B1441E78F701B94D18,
+    FCDE5B07CFB74306DD4CAC3E
+   );
+   runOnlyForDeploymentPostprocessing = 0;
+  };
+  37198A79D51F932AC4F7B876 = {
+   isa = PBXFileReference;
+   explicitFileType = wrapper.application;
+   includeInIndex = 0;
+   path = ReelwayMac.app;
+   sourceTree = BUILT_PRODUCTS_DIR;
+  };
+  BCA013453BA315B7CE953D59 = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    PRODUCT_NAME = "$(TARGET_NAME)";
+    PRODUCT_BUNDLE_IDENTIFIER = app.reelway.personal.mac;
+    ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+    GENERATE_INFOPLIST_FILE = YES;
+    INFOPLIST_KEY_CFBundleDisplayName = "映途";
+    INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
+    CODE_SIGN_STYLE = Automatic;
+    CURRENT_PROJECT_VERSION = "1";
+    MARKETING_VERSION = "1.0";
+    SWIFT_EMIT_LOC_STRINGS = NO;
+    INFOPLIST_KEY_CFBundleDevelopmentRegion = zh_CN;
+    LD_RUNPATH_SEARCH_PATHS = (
+     "$(inherited)",
+     "@executable_path/../Frameworks"
+    );
+    SDKROOT = macosx;
+    MACOSX_DEPLOYMENT_TARGET = "14.0";
+    SUPPORTED_PLATFORMS = macosx;
+    ENABLE_APP_SANDBOX = YES;
+    ENABLE_HARDENED_RUNTIME = YES;
+    CODE_SIGN_ENTITLEMENTS = Mac.entitlements;
+    ENABLE_USER_SELECTED_FILES = readwrite;
+    ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+   };
+   name = Debug;
+  };
+  4D27B400CAC0F7017597A9FA = {
+   isa = XCBuildConfiguration;
+   buildSettings = {
+    PRODUCT_NAME = "$(TARGET_NAME)";
+    PRODUCT_BUNDLE_IDENTIFIER = app.reelway.personal.mac;
+    ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+    GENERATE_INFOPLIST_FILE = YES;
+    INFOPLIST_KEY_CFBundleDisplayName = "映途";
+    INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
+    CODE_SIGN_STYLE = Automatic;
+    CURRENT_PROJECT_VERSION = "1";
+    MARKETING_VERSION = "1.0";
+    SWIFT_EMIT_LOC_STRINGS = NO;
+    INFOPLIST_KEY_CFBundleDevelopmentRegion = zh_CN;
+    LD_RUNPATH_SEARCH_PATHS = (
+     "$(inherited)",
+     "@executable_path/../Frameworks"
+    );
+    SDKROOT = macosx;
+    MACOSX_DEPLOYMENT_TARGET = "14.0";
+    SUPPORTED_PLATFORMS = macosx;
+    ENABLE_APP_SANDBOX = YES;
+    ENABLE_HARDENED_RUNTIME = YES;
+    CODE_SIGN_ENTITLEMENTS = Mac.entitlements;
+    ENABLE_USER_SELECTED_FILES = readwrite;
+    ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+   };
+   name = Release;
+  };
+  072B9E8E4A3D319F6A10B70C = {
+   isa = XCConfigurationList;
+   buildConfigurations = (
+    BCA013453BA315B7CE953D59,
+    4D27B400CAC0F7017597A9FA
+   );
+   defaultConfigurationIsVisible = 0;
+   defaultConfigurationName = Release;
+  };
+  D3CBC4A6E5005D4690A196E0 = {
+   isa = PBXNativeTarget;
+   name = ReelwayMac;
+   buildPhases = (
+    C176D24BC1BFFA8F4791505C,
+    BF54108CBB3F3DC8D6CAB0EB,
+    8D8BC3FEF5FDAF4FEDBF0E20
+   );
+   buildRules = ();
+   dependencies = ();
+   buildConfigurationList = 072B9E8E4A3D319F6A10B70C;
+   productName = ReelwayMac;
+   productReference = 37198A79D51F932AC4F7B876;
+   productType = "com.apple.product-type.application";
+  };
+  BE43C1D0D811957F17D2EEBB = {
+   isa = PBXGroup;
+   name = Products;
+   children = (
+    B66F82B4B0F5C7972B41EAE1,
+    37198A79D51F932AC4F7B876
+   );
+   sourceTree = "<group>";
+  };
+  EED084913E82FC7EADA9FEE0 = {
+   isa = PBXGroup;
+   name = App;
+   children = (
+    B1240CC55927087A01468749,
+    7B5ECC2443D061C850C29EC1,
+    B183378059C97349F85AFA6F,
+    79F552468B994377C1E3B62F
+   );
+   sourceTree = "<group>";
+  };
+  506F7BBCF8B7451EF244C38E = {
+   isa = PBXGroup;
+   name = Resources;
+   children = (
+    BF423BC44E8F2CD93AB6231F,
+    CFEDB00994FBF497D91E486F,
+    C242536B5708BB6674868264,
+    06B7C66C8043B04D6558EFCB,
+    BEB66BBA5D5375B4E5D68480,
+    E7F1F87FFC6C2528CCF02B63,
+    795A02A63DC9C1E86758E98F
+   );
+   sourceTree = "<group>";
+  };
+  50EB80E6E7CEDF8F6520422A = {
+   isa = PBXGroup;
+   name = Reelway;
+   children = (
+    EED084913E82FC7EADA9FEE0,
+    506F7BBCF8B7451EF244C38E,
+    91EE9CBCC662AA7A3629D350,
+    BE43C1D0D811957F17D2EEBB
+   );
+   sourceTree = "<group>";
+  };
+  244210E48437B6556980A702 = {
+   isa = PBXProject;
+   attributes = {
+    LastUpgradeCheck = "1600";
+    BuildIndependentTargetsInParallel = YES;
+    TargetAttributes = {
+     BCC25EFE582453678A84CE30 = {
+      CreatedOnToolsVersion = "16.0";
+     };
+     D3CBC4A6E5005D4690A196E0 = {
+      CreatedOnToolsVersion = "16.0";
+     };
+    };
+   };
+   buildConfigurationList = BBEE062B39DE09A624259691;
+   compatibilityVersion = "Xcode 14.0";
+   developmentRegion = "zh-Hans";
+   hasScannedForEncodings = 0;
+   knownRegions = (
+    "zh-Hans",
+    en,
+    Base
+   );
+   mainGroup = 50EB80E6E7CEDF8F6520422A;
+   productRefGroup = BE43C1D0D811957F17D2EEBB;
+   projectDirPath = "";
+   projectRoot = "";
+   targets = (
+    BCC25EFE582453678A84CE30,
+    D3CBC4A6E5005D4690A196E0
+   );
+  };
+ };
+ rootObject = 244210E48437B6556980A702;
+}

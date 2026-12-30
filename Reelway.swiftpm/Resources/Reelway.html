@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>映途 · 随行电影库</title>
+<link rel="stylesheet" href="Reelway.css">
+</head>
+<body>
+<div id="app">
+<aside>
+  <div class="brand"><svg viewBox="0 0 42 42" width="39" height="39" fill="none" aria-hidden="true"><path d="M3 10Q3 6 7 6H35Q39 6 39 10V32Q39 36 35 36H7Q3 36 3 32Z" fill="currentColor"/><path fill="#171a20" d="M17 14Q16 13.5 16 15V27Q16 28.5 17.5 27.6L27 22Q28.6 21 27 20Z"/><path d="M8 10H11M16 10H19M24 10H27M32 10H34M8 32H11M16 32H19M24 32H27M32 32H34" stroke="#171a20" stroke-width="2.3" stroke-linecap="round"/></svg><div>映途<small>REELWAY</small></div></div>
+  <nav id="nav" aria-label="页面"></nav>
+  <div class="foot"><div id="space"></div><button data-act="help" id="helpBtn"></button></div>
+</aside>
+<main>
+  <div class="wrap">
+    <header><h1 id="heading"></h1>
+      <label id="filter"><span id="glass"></span><input id="query" type="search" placeholder="搜索片库" aria-label="搜索片库" maxlength="100"></label>
+      <button data-act="filter" id="miniSearch" class="iconbtn" aria-label="搜索片库"></button>
+      <button data-act="add" class="btn primary" id="add" aria-label="添加影片"></button>
+    </header>
+    <div id="warn" hidden></div>
+    <div id="screen"></div>
+  </div>
+</main>
+</div>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+<dialog id="watch"><div><button id="return" class="btn">返回片库</button><strong id="movieName"></strong></div><video id="video" playsinline preload="metadata" controls></video></dialog>
+<input type="file" id="files" hidden accept="video/mp4,video/quicktime,video/x-m4v,.mp4,.mov,.m4v" multiple>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script src="Reelway.js"></script>
+</body>
+</html>
